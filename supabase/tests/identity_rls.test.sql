@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(12);
+select plan(16);
 
 insert into auth.users (
   instance_id,
@@ -77,6 +77,13 @@ insert into public.school_members (school_id, user_id, status) values
     'active'
   );
 
+insert into public.school_members (school_id, user_id, status)
+values (
+  '11111111-1111-4111-8111-111111111111',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'active'
+);
+
 insert into public.roles (id, school_id, key, name, is_system) values
   (
     '33333333-3333-4333-8333-333333333333',
@@ -91,6 +98,13 @@ insert into public.roles (id, school_id, key, name, is_system) values
     'school_admin',
     'School Administrator',
     true
+  ),
+  (
+    '55555555-5555-4555-8555-555555555555',
+    '11111111-1111-4111-8111-111111111111',
+    'teacher',
+    'Teacher',
+    true
   );
 
 insert into public.user_role_assignments (school_id, user_id, role_id) values
@@ -103,7 +117,20 @@ insert into public.user_role_assignments (school_id, user_id, role_id) values
     '22222222-2222-4222-8222-222222222222',
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     '44444444-4444-4444-8444-444444444444'
+  ),
+  (
+    '11111111-1111-4111-8111-111111111111',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    '55555555-5555-4555-8555-555555555555'
   );
+
+insert into public.audit_logs (school_id, actor_user_id, action, entity_type)
+values (
+  '11111111-1111-4111-8111-111111111111',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'student.updated',
+  'student'
+);
 
 set local role authenticated;
 set local "request.jwt.claim.sub" = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -138,6 +165,51 @@ select ok(
   private.has_school_permission('11111111-1111-4111-8111-111111111111', 'members.manage'),
   'the system school administrator has school-scoped permissions'
 );
+select is(
+  (select count(*) from public.audit_logs where school_id = '11111111-1111-4111-8111-111111111111'),
+  1::bigint,
+  'a school administrator can read that school audit history'
+);
+
+set local "request.jwt.claim.sub" = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+select ok(
+  not private.has_school_permission('11111111-1111-4111-8111-111111111111', 'school.manage'),
+  'a teacher has no school-management permission by default'
+);
+select is(
+  (select count(*) from public.audit_logs where school_id = '11111111-1111-4111-8111-111111111111'),
+  0::bigint,
+  'a teacher cannot read school audit history by default'
+);
+
+reset role;
+insert into public.roles (id, school_id, key, name, is_system)
+values (
+  '66666666-6666-4666-8666-666666666666',
+  '11111111-1111-4111-8111-111111111111',
+  'school_manager',
+  'School Manager',
+  false
+);
+insert into public.user_role_assignments (school_id, user_id, role_id)
+values (
+  '11111111-1111-4111-8111-111111111111',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  '66666666-6666-4666-8666-666666666666'
+);
+insert into public.role_permissions (school_id, role_id, permission_key)
+values (
+  '11111111-1111-4111-8111-111111111111',
+  '66666666-6666-4666-8666-666666666666',
+  'school.manage'
+);
+set local role authenticated;
+select ok(
+  private.has_school_permission('11111111-1111-4111-8111-111111111111', 'school.manage'),
+  'an explicitly granted custom-role permission is honored'
+);
+
+set local "request.jwt.claim.sub" = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select lives_ok(
   $$select public.create_school('Created School', 'created-school', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')$$,
   'a platform administrator can provision a school for its selected administrator'
