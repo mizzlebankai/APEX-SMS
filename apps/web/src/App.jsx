@@ -85,7 +85,7 @@ function App() {
     )
   }
 
-  if (!session) {
+  if (!session || authMode === 'update-password') {
     return (
       <AuthPage
         mode={authMode}

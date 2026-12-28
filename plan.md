@@ -216,7 +216,7 @@ Exit checks:
 
 ### M2 - Database and identity
 
-Status: Hosted Supabase project is linked, both identity migrations are applied, and the first platform administrator is provisioned. Database/RLS and app checks pass in GitHub Actions. M2 remains in progress pending browser confirmation of API session verification and password recovery.
+Status: Hosted Supabase project is linked, both identity migrations are applied, and the first platform administrator is provisioned. Database/RLS and app checks pass in GitHub Actions. M2 remains in progress pending a final password-recovery check after the recovery-route fix.
 
 Validation completed:
 
@@ -224,27 +224,24 @@ Validation completed:
 - `npx supabase db push --remote --yes` applied both `20261227000000_initial_identity.sql` and `20261228000000_audit_school_provisioning.sql`; `npx supabase migration list --remote` confirms both are present.
 - Local API and web env files contain the hosted project URL and public anon key; secret API keys were not used.
 - The confirmed Auth account `mizzlebankai@gmail.com` is present in `public.platform_admins`; assignment was verified with a read-only query.
-- User confirmed Supabase sign-in succeeds in the hosted web app; API health responds directly and through the Vite proxy.
-- The workspace now forwards the active Supabase access token to `/api/me` and checks that the API returns the signed-in user ID.
+- User confirmed Supabase sign-in succeeds and the workspace reports `API session verified`.
 - School provisioning now writes an audit event; the hosted function definition and existing platform-admin assignment were verified with a read-only query.
 - GitHub Actions run 2 passed app checks and all 12 pgTAP assertions using an isolated local Supabase stack on its hosted runner.
-- The signed-in workspace now forwards the active Supabase access token to `/api/me` and checks that the API returns the signed-in user ID; verify the live result in the browser.
+- The user received the password-reset email, but its link opened the workspace instead of the update-password form. The app now keeps the recovery screen visible for a recovery session; re-test the full reset and sign-in.
 - The API reached hosted Supabase Auth and correctly rejected an invalid bearer token with `401 INVALID_TOKEN`.
-- `npm run build` and `npm run lint` pass.
+- `npm run build`, `npm run lint` and `npm run test:api` pass.
 - `npm run test:api` passes all three tests in the default test environment.
 
 Remaining verification:
 
 - The remote migration was applied successfully. The CLI labels the hosted project environment as `production`; avoid running test fixtures against it.
-- Docker/Podman are unavailable locally; GitHub Actions supplies Docker on its hosted runner, so the local Supabase RLS suite is covered in CI.
-- `npx supabase test db --remote` was attempted on the hosted project but stopped before executing tests because the CLI requires Docker for its pgTAP runner. A read-only post-check confirmed no test fixtures or pgTAP extension were left behind and the platform administrator remains assigned.
-- Verify password recovery and reset-email delivery against the hosted project.
+- The hosted project is marked production; RLS fixtures ran only on the disposable CI stack, not the hosted database.
+- Re-test password recovery: the reset email arrives; verify its link now presents the new-password form, update the password, and sign in again.
 
 Resume checklist:
 
-1. Refresh the signed-in app and confirm it reports `API session verified`.
-2. Complete password recovery: request the reset email, follow its link, set a new password and sign in again.
-3. Keep M2 marked in progress until both browser checks pass; do not begin pilot use before all M2 exit checks are complete.
+1. Complete password recovery: request the reset email, follow its link, set a new password and sign in again.
+2. Keep M2 marked in progress until the recovery check passes; do not begin pilot use before all M2 exit checks are complete.
 
 At last check, the Vite web app and API responded successfully at `http://localhost:5173` and `http://localhost:3001/api/health`.
 
