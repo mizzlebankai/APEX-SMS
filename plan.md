@@ -216,18 +216,19 @@ Exit checks:
 
 ### M2 - Database and identity
 
-Status: Hosted Supabase project is linked and the initial identity migration is applied. Local development configuration is set up and the first platform administrator is provisioned. M2 remains in progress pending CI execution, recovery-flow verification and database/RLS results.
+Status: Hosted Supabase project is linked, both identity migrations are applied, and the first platform administrator is provisioned. Database/RLS and app checks pass in GitHub Actions. M2 remains in progress pending browser confirmation of API session verification and password recovery.
 
 Validation completed:
 
 - Supabase CLI authenticated and linked to the hosted `APEX SMS` project.
-- `npx supabase db push --remote --yes` applied `20261227000000_initial_identity.sql`; `npx supabase migration list --remote` confirms it is present.
+- `npx supabase db push --remote --yes` applied both `20261227000000_initial_identity.sql` and `20261228000000_audit_school_provisioning.sql`; `npx supabase migration list --remote` confirms both are present.
 - Local API and web env files contain the hosted project URL and public anon key; secret API keys were not used.
 - The confirmed Auth account `mizzlebankai@gmail.com` is present in `public.platform_admins`; assignment was verified with a read-only query.
 - User confirmed Supabase sign-in succeeds in the hosted web app; API health responds directly and through the Vite proxy.
 - The workspace now forwards the active Supabase access token to `/api/me` and checks that the API returns the signed-in user ID.
-- A follow-up migration adds an audit event to school provisioning; pending CI verification before applying to the hosted project.
-- GitHub Actions workflow runs app checks and database/RLS tests against an isolated local Supabase stack. The first application job passed; database setup hit GitHub's release API rate limit while resolving the latest CLI, so the workflow now pins the tested CLI version.
+- School provisioning now writes an audit event; the hosted function definition and existing platform-admin assignment were verified with a read-only query.
+- GitHub Actions run 2 passed app checks and all 12 pgTAP assertions using an isolated local Supabase stack on its hosted runner.
+- The signed-in workspace now forwards the active Supabase access token to `/api/me` and checks that the API returns the signed-in user ID; verify the live result in the browser.
 - The API reached hosted Supabase Auth and correctly rejected an invalid bearer token with `401 INVALID_TOKEN`.
 - `npm run build` and `npm run lint` pass.
 - `npm run test:api` passes all three tests in the default test environment.
@@ -235,16 +236,15 @@ Validation completed:
 Remaining verification:
 
 - The remote migration was applied successfully. The CLI labels the hosted project environment as `production`; avoid running test fixtures against it.
-- Docker/Podman are unavailable on this machine, so the local Supabase stack and `supabase test db` RLS suite cannot currently run here.
+- Docker/Podman are unavailable locally; GitHub Actions supplies Docker on its hosted runner, so the local Supabase RLS suite is covered in CI.
 - `npx supabase test db --remote` was attempted on the hosted project but stopped before executing tests because the CLI requires Docker for its pgTAP runner. A read-only post-check confirmed no test fixtures or pgTAP extension were left behind and the platform administrator remains assigned.
 - Verify password recovery and reset-email delivery against the hosted project.
-- Cross-school RLS isolation and school-provisioning behavior remain unverified against PostgreSQL.
 
 Resume checklist:
 
-1. Push the pinned-CLI workflow and verify GitHub Actions passes, including the RLS suite and new provisioning audit assertion.
-2. Sign in and verify the workspace reports that API session verification succeeded; complete account recovery.
-3. Only after CI passes, apply the additive provisioning-audit migration to the hosted project and complete M2 exit checks before pilot or production use.
+1. Refresh the signed-in app and confirm it reports `API session verified`.
+2. Complete password recovery: request the reset email, follow its link, set a new password and sign in again.
+3. Keep M2 marked in progress until both browser checks pass; do not begin pilot use before all M2 exit checks are complete.
 
 At last check, the Vite web app and API responded successfully at `http://localhost:5173` and `http://localhost:3001/api/health`.
 
