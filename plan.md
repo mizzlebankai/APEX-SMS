@@ -191,13 +191,13 @@ Permissions must be denied by default and enforced by server-side authorization 
 
 ### M1 - Requirements and workspace setup
 
-Status: In progress; the hosted GitHub repository is created, while grading/report format confirmation remains pending.
+Status: In progress; the local project and CI workflow have been pushed to the hosted GitHub repository. Grading/report format confirmation remains pending.
 
 Completed: local npm workspace, React/Vite web app, Express API with a health endpoint, development proxy, root Git repository and setup instructions.
 
 Confirmed pilot settings: KG, Primary and JHS; KG 1-2, Primary 1-6 and JHS 1-3; three terms, with term dates and grading/report format still to be confirmed.
 
-Pending: connect/push the local project and CI workflow to the hosted GitHub repository; confirm the school's grading/report format.
+Pending: verify CI and confirm the school's grading/report format.
 
 Deliverables:
 
@@ -227,7 +227,7 @@ Validation completed:
 - User confirmed Supabase sign-in succeeds in the hosted web app; API health responds directly and through the Vite proxy.
 - The workspace now forwards the active Supabase access token to `/api/me` and checks that the API returns the signed-in user ID.
 - A follow-up migration adds an audit event to school provisioning; pending CI verification before applying to the hosted project.
-- GitHub Actions workflow runs app checks and database/RLS tests against an isolated local Supabase stack.
+- GitHub Actions workflow runs app checks and database/RLS tests against an isolated local Supabase stack. The first application job passed; database setup hit GitHub's release API rate limit while resolving the latest CLI, so the workflow now pins the tested CLI version.
 - The API reached hosted Supabase Auth and correctly rejected an invalid bearer token with `401 INVALID_TOKEN`.
 - `npm run build` and `npm run lint` pass.
 - `npm run test:api` passes all three tests in the default test environment.
@@ -242,7 +242,7 @@ Remaining verification:
 
 Resume checklist:
 
-1. Push the changes and verify the GitHub Actions workflow passes, including the RLS suite and new provisioning audit assertion.
+1. Push the pinned-CLI workflow and verify GitHub Actions passes, including the RLS suite and new provisioning audit assertion.
 2. Sign in and verify the workspace reports that API session verification succeeded; complete account recovery.
 3. Only after CI passes, apply the additive provisioning-audit migration to the hosted project and complete M2 exit checks before pilot or production use.
 
@@ -265,7 +265,7 @@ Exit checks:
 
 ### M3 - UI foundation
 
-Status: In progress by explicit user decision while M2's RLS verification remains pending.
+Status: Paused at the user's request until M2 exit checks are complete.
 
 Completed: responsive workspace shell, navigation drawer, breadcrumbs, API status, sign-out action, persisted light/dark theme choice, honest empty/coming-soon states, and reusable Button, Field, Feedback, Badge, Card, DataTable, Dialog, Tabs and FilterBar components. Shared controls are integrated into the auth and workspace screens; the access-check tab has a working status filter and clear action.
 
