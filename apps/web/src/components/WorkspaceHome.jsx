@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Card, FilterBar, Tabs } from './ui.jsx'
+import { Badge, Card, FilterBar, SelectField, Tabs } from './ui.jsx'
 
 const navigationGroups = [
   {
@@ -341,20 +341,19 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                             className="access-filter-bar"
                             onClear={accessFilter === 'all' ? undefined : () => setAccessFilter('all')}
                           >
-                            <label className="access-filter-control">
-                              <span>Status</span>
-                              <select
-                                className="ui-filter-select"
-                                aria-label="Filter access checks by status"
-                                value={accessFilter}
-                                onChange={(event) => setAccessFilter(event.target.value)}
-                              >
-                                <option value="all">All statuses</option>
-                                <option value="success">Confirmed</option>
-                                <option value="warning">Pending</option>
-                                <option value="danger">Failed or unavailable</option>
-                              </select>
-                            </label>
+                            <SelectField
+                              id="access-status-filter"
+                              label="Status"
+                              className="ui-filter-select"
+                              value={accessFilter}
+                              onChange={(event) => setAccessFilter(event.target.value)}
+                              options={[
+                                { value: 'all', label: 'All statuses' },
+                                { value: 'success', label: 'Confirmed' },
+                                { value: 'warning', label: 'Pending' },
+                                { value: 'danger', label: 'Failed or unavailable' },
+                              ]}
+                            />
                           </FilterBar>
                           <p className="access-check-count" aria-live="polite">
                             Showing {filteredAccessChecks.length} of {accessChecks.length} checks

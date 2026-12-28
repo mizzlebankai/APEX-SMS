@@ -216,7 +216,7 @@ Exit checks:
 
 ### M2 - Database and identity
 
-Status: Hosted Supabase project is linked, both identity migrations are applied, and the first platform administrator is provisioned. Database/RLS and app checks pass in GitHub Actions. M2 remains in progress pending a final password-recovery check after the recovery-route fix and email rate-limit cooldown.
+Status: Complete for development progression by explicit user decision. Hosted Supabase is linked, both identity migrations are applied, the first platform administrator is provisioned, and database/RLS and app checks pass in GitHub Actions. Full password-change recovery verification is deferred until the Supabase email rate limit clears and remains required before pilot or production use.
 
 Validation completed:
 
@@ -228,19 +228,19 @@ Validation completed:
 - School provisioning now writes an audit event; the hosted function definition and existing platform-admin assignment were verified with a read-only query.
 - GitHub Actions run 6 passed app checks and all 16 pgTAP assertions using an isolated local Supabase stack on its hosted runner. Coverage includes cross-school isolation, default-deny teacher permissions, explicit custom-role grants, audit-log visibility, provisioning audit events and school creation authorization.
 - The user received a password-reset email, but its link initially opened the workspace instead of the update-password form. The app now keeps the recovery screen visible for a recovery session; the fix passed CI.
-- A subsequent recovery attempt was blocked by Supabase's email rate limit. Wait for the configured cooldown before re-requesting the email and verifying password update plus sign-in.
+- User approved deferring the final password-change and re-sign-in check until after the Supabase email rate limit clears.
 - The API reached hosted Supabase Auth and correctly rejected an invalid bearer token with `401 INVALID_TOKEN`.
 - `npm run build`, `npm run lint` and `npm run test:api` pass.
 
-Remaining verification:
+Deferred pre-pilot verification:
 
 - The hosted project is marked production; RLS fixtures ran only on the disposable CI stack, not the hosted database.
 - After the email rate limit cools down, request a fresh reset email, follow its link, set a new password and sign in again.
 
 Resume checklist:
 
-1. Complete password recovery after the configured email rate limit cools down.
-2. Keep M2 marked in progress until the recovery check passes; do not begin pilot use before all M2 exit checks are complete.
+1. Complete the deferred password recovery and sign-in check after the configured email rate limit cools down.
+2. Do not begin pilot use until this recovery check passes.
 
 At last check, the Vite web app and API responded successfully at `http://localhost:5173` and `http://localhost:3001/api/health`.
 
@@ -261,9 +261,9 @@ Exit checks:
 
 ### M3 - UI foundation
 
-Status: Paused at the user's request until M2 exit checks are complete.
+Status: In progress; resumed at the user's request with password recovery verification deferred until the email rate limit clears.
 
-Completed: responsive workspace shell, navigation drawer, breadcrumbs, API status, sign-out action, persisted light/dark theme choice, honest empty/coming-soon states, and reusable Button, Field, Feedback, Badge, Card, DataTable, Dialog, Tabs and FilterBar components. Shared controls are integrated into the auth and workspace screens; the access-check tab has a working status filter and clear action.
+Completed: responsive workspace shell, navigation drawer, breadcrumbs, API status, sign-out action, persisted light/dark theme choice, honest empty/coming-soon states, and reusable Button, Field, SelectField, LoadingState, Feedback, Badge, Card, DataTable, Dialog, Tabs and FilterBar components. Shared controls are integrated into the auth and workspace screens; the access-check tab has a working status filter and clear action.
 
 Validation: `npm run build`, `npm run lint` and `npm run test:api` pass. Tabs support arrow/Home/End keyboard navigation; the mobile drawer traps focus and closes/restores focus on Escape; primary-button contrast measures 6.15:1 normally and 13.53:1 on hover. Desktop/mobile visual approval and a broader contrast review remain pending.
 

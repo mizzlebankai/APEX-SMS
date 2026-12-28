@@ -15,6 +15,23 @@
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
+.ui-loading-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--sms-muted);
+  font-size: 0.9rem;
+}
+
+.ui-loading-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--sms-border);
+  border-top-color: var(--sms-blue);
+  border-radius: 50%;
+  animation: ui-spin 700ms linear infinite;
+}
+
 .ui-button:not(:disabled) {
   cursor: pointer;
 }
@@ -100,6 +117,10 @@
 
 .ui-field-input[aria-invalid='true'] {
   border-color: #b23b3b;
+}
+
+.ui-field select.ui-field-input {
+  padding: 0.45rem 2rem 0.45rem 0.65rem;
 }
 
 .ui-field-hint,
@@ -354,18 +375,12 @@
 
 .ui-filter-select {
   min-height: 2.5rem;
-  padding: 0.45rem 2rem 0.45rem 0.65rem;
-  border: 1px solid var(--sms-border);
-  border-radius: 0.5rem;
-  background: var(--sms-surface, #fff);
-  color: var(--sms-text);
-  font: inherit;
-  font-size: 0.83rem;
 }
 
 .ui-button:focus-visible,
 .ui-field-input:focus-visible,
 .ui-filter-select:focus-visible,
+.ui-field select:focus-visible,
 .ui-tab:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--sms-blue) 55%, transparent);
   outline-offset: 2px;

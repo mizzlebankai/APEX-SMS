@@ -62,6 +62,47 @@ export function Field({
   )
 }
 
+export function SelectField({
+  id,
+  label,
+  options,
+  hint,
+  error,
+  className = '',
+  ...selectProps
+}) {
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
+  const describedBy = [
+    selectProps['aria-describedby'],
+    hint && hintId,
+    error && errorId,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return (
+    <div className="ui-field">
+      <label className="ui-field-label" htmlFor={id}>{label}</label>
+      <select
+        {...selectProps}
+        className={['ui-field-input', className].filter(Boolean).join(' ')}
+        id={id}
+        aria-describedby={describedBy || undefined}
+        aria-invalid={error ? true : selectProps['aria-invalid']}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value} disabled={option.disabled}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {hint && <span className="ui-field-hint" id={hintId}>{hint}</span>}
+      {error && <span className="ui-field-error" id={errorId}>{error}</span>}
+    </div>
+  )
+}
+
 export function Feedback({ tone = 'info', className = '', children, ...props }) {
   const role = tone === 'error' || tone === 'warning' ? 'alert' : 'status'
 
@@ -75,6 +116,19 @@ export function Feedback({ tone = 'info', className = '', children, ...props }) 
       aria-live={role === 'alert' ? 'assertive' : 'polite'}
     >
       {children}
+    </div>
+  )
+}
+
+export function LoadingState({ message = 'Loading', className = '' }) {
+  return (
+    <div
+      className={['ui-loading-state', className].filter(Boolean).join(' ')}
+      role="status"
+      aria-live="polite"
+    >
+      <span className="ui-loading-spinner" aria-hidden="true" />
+      <span>{message}</span>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import AuthPage from './components/AuthPage.jsx'
+import { LoadingState } from './components/ui.jsx'
 import WorkspaceHome from './components/WorkspaceHome.jsx'
 import { supabaseClient } from './lib/supabase.js'
 import './App.css'
@@ -77,10 +78,8 @@ function App() {
 
   if (isLoading) {
     return (
-      <main className="auth-loading" aria-live="polite">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading sign-in</span>
-        </div>
+      <main className="auth-loading">
+        <LoadingState message="Loading sign-in session" />
       </main>
     )
   }
