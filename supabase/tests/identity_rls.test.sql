@@ -367,7 +367,7 @@ set address = 'Unauthorized address'
 where id = '11111111-1111-4111-8111-111111111111';
 select is(
   (select address from public.schools where id = '11111111-1111-4111-8111-111111111111'),
-  null::text,
+  'Olistar Road'::text,
   'a teacher cannot update school profile details'
 );
 
@@ -711,6 +711,7 @@ select is(
 );
 
 set local "request.jwt.claim.sub" = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+set local role authenticated;
 select throws_ok(
   $$select public.create_school('Unauthorized School', 'unauthorized-school', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')$$,
   '42501',
