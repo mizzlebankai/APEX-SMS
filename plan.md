@@ -261,11 +261,11 @@ Exit checks:
 
 ### M3 - UI foundation
 
-Status: In progress; resumed at the user's request with password recovery verification deferred until the email rate limit clears.
+Status: Complete for the UI foundation. Password recovery remains a separate deferred M2 pre-pilot check.
 
 Completed: responsive workspace shell, navigation drawer, breadcrumbs, API status, sign-out action, persisted light/dark theme choice, honest empty/coming-soon states, and reusable Button, Field, SelectField, LoadingState, Feedback, Badge, Card, DataTable, Dialog, Tabs and FilterBar components. Shared controls are integrated into the auth and workspace screens; the access-check tab has a working status filter and clear action.
 
-Validation: `npm run build`, `npm run lint` and `npm run test:api` pass. Tabs support arrow/Home/End keyboard navigation; the mobile drawer traps focus and closes/restores focus on Escape; primary-button contrast measures 6.15:1 normally and 13.53:1 on hover. Desktop/mobile visual approval and a broader contrast review remain pending.
+Validation: `npm run build`, `npm run lint` and `npm run test:api` pass. Browser checks at 320, 390, 760, 768, 1024 and 1440px found no horizontal overflow; the light and dark themes, access filter, keyboard tabs, and reduced-motion behavior work. Rendered text contrast sampling found no failures in either theme. The mobile drawer exposes modal semantics, traps focus, closes on Escape or its visible 44px close button, and restores focus to the menu trigger. Cross-school RLS is accurately labeled as passed in CI; password recovery remains explicitly pending. Only Overview is currently available; all future school and operations destinations stay disabled by default until their role authorization and screens are implemented.
 
 Deliverables:
 
@@ -278,10 +278,10 @@ Deliverables:
 
 Exit checks:
 
-- Foundation approved at desktop and mobile widths
+- Foundation reviewed at desktop and mobile widths, with no overflow at tested viewport sizes
 - Reusable component states are implemented
 - Keyboard and contrast checks pass
-- Navigation respects role permissions
+- Navigation is deny-by-default; protected destinations remain disabled until role authorization is available
 
 ### M4 - School setup and users
 

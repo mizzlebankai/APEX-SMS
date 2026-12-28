@@ -18,6 +18,7 @@
   --sms-navy: #e8f0fb;
   --sms-blue: #7db7f5;
   --sms-teal: #57d3ba;
+  --sms-teal-strong: #57d3ba;
   --sms-canvas: #111b29;
   --sms-surface: #192638;
   --sms-surface-subtle: #223247;
@@ -40,14 +41,43 @@
   visibility: visible;
 }
 
+.workspace-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
 .workspace-brand {
   display: flex;
+  min-width: 0;
   min-height: 3rem;
   align-items: center;
   gap: 0.75rem;
   padding: 0 0.5rem;
   color: var(--sms-navy);
   text-decoration: none;
+}
+
+.sidebar-close-button {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
+  border: 1px solid var(--sms-border);
+  border-radius: 0.5rem;
+  background: var(--sms-surface);
+  color: var(--sms-text);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-close-button:hover {
+  background: var(--sms-surface-subtle);
 }
 
 .workspace-brand strong,
@@ -156,7 +186,6 @@
 .navigation-item:disabled {
   color: var(--sms-muted);
   cursor: not-allowed;
-  opacity: 0.76;
 }
 
 .navigation-soon {
@@ -412,7 +441,7 @@
   place-items: center;
   border-radius: 50%;
   background: color-mix(in srgb, var(--sms-teal) 16%, var(--sms-surface));
-  color: var(--sms-teal);
+  color: var(--sms-teal-strong);
   font-size: 0.85rem;
   font-weight: 700;
 }
@@ -547,7 +576,7 @@
 
 .workspace-shell button:focus-visible,
 .workspace-brand:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--sms-blue) 55%, transparent);
+  outline: 3px solid var(--sms-blue);
   outline-offset: 2px;
 }
 
@@ -691,10 +720,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+  .workspace-sidebar {
+    transition: none;
   }
 }

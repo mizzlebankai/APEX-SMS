@@ -382,8 +382,15 @@
 .ui-filter-select:focus-visible,
 .ui-field select:focus-visible,
 .ui-tab:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--sms-blue) 55%, transparent);
+  outline: 3px solid var(--sms-blue);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-loading-spinner,
+  .ui-button-spinner {
+    animation: none;
+  }
 }
 
 @media (max-width: 480px) {

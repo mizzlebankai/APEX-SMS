@@ -27,7 +27,8 @@ const navigationGroups = [
 const accessChecks = [
   { id: 'sign-in', label: 'Supabase sign-in', status: 'Confirmed', tone: 'success' },
   { id: 'api-session', label: 'API session verification', status: 'Pending', tone: 'warning' },
-  { id: 'rls', label: 'Cross-school RLS', status: 'Pending', tone: 'warning' },
+  { id: 'rls', label: 'Cross-school RLS tests', status: 'Passed in CI', tone: 'success' },
+  { id: 'recovery', label: 'Password recovery', status: 'Pending', tone: 'warning' },
 ]
 
 function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut }) {
@@ -181,15 +182,29 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
         ref={sidebarRef}
         className="workspace-sidebar"
         id="workspace-navigation"
+        role={isNavigationOpen ? 'dialog' : undefined}
+        aria-modal={isNavigationOpen || undefined}
         aria-label="Workspace sidebar"
       >
-        <a className="workspace-brand" href="/" aria-label="APEX LABS workspace overview">
-          <span className="brand-mark" aria-hidden="true">A</span>
-          <span>
-            <strong>APEX LABS</strong>
-            <small>School Management</small>
-          </span>
-        </a>
+        <div className="workspace-sidebar-header">
+          <a className="workspace-brand" href="/" aria-label="APEX LABS workspace overview">
+            <span className="brand-mark" aria-hidden="true">A</span>
+            <span>
+              <strong>APEX LABS</strong>
+              <small>School Management</small>
+            </span>
+          </a>
+          {isNavigationOpen && (
+            <button
+              className="sidebar-close-button"
+              type="button"
+              aria-label="Close navigation"
+              onClick={closeNavigation}
+            >
+              Close
+            </button>
+          )}
+        </div>
 
         <div className="workspace-scope">
           <span className="workspace-scope-label">CURRENT WORKSPACE</span>
@@ -311,10 +326,13 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                           <span className="setup-status-icon" aria-hidden="true">1</span>
                           <div>
                             <strong>Identity and access</strong>
-                            <span>Sign-in is active; school isolation tests are pending.</span>
+                            <span>
+                              Sign-in is confirmed; cross-school RLS tests passed in CI.
+                              Password recovery still needs end-to-end verification.
+                            </span>
                           </div>
                           <Badge className="status-badge" tone="warning">
-                            Verification pending
+                            Recovery check pending
                           </Badge>
                         </div>
                       </div>
@@ -333,7 +351,9 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                             {apiStatus === 'API session verified'
                               ? ' is verified for this session.'
                               : ' verification is in progress.'}{' '}
-                            Cross-school database isolation still needs verification.
+                            Cross-school RLS tests passed in CI against an isolated
+                            Supabase database. Password recovery still needs an
+                            end-to-end check.
                           </p>
                         </div>
                         <div className="access-check-list">
@@ -349,7 +369,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                               onChange={(event) => setAccessFilter(event.target.value)}
                               options={[
                                 { value: 'all', label: 'All statuses' },
-                                { value: 'success', label: 'Confirmed' },
+                                { value: 'success', label: 'Passed or confirmed' },
                                 { value: 'warning', label: 'Pending' },
                                 { value: 'danger', label: 'Failed or unavailable' },
                               ]}
