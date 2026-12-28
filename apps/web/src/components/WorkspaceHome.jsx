@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Badge, Card, FilterBar, SelectField, Tabs } from './ui.jsx'
+import SchoolSetup from './SchoolSetup.jsx'
+import { supabaseClient } from '../lib/supabase.js'
 
 const navigationGroups = [
   {
@@ -9,9 +11,9 @@ const navigationGroups = [
   {
     label: 'Administration',
     items: [
-      { id: 'school-setup', label: 'School setup', available: false },
-      { id: 'people', label: 'People and roles', available: false },
-      { id: 'academics', label: 'Academic setup', available: false },
+      { id: 'school-setup', label: 'School setup', requiresSchoolManagement: true },
+      { id: 'people', label: 'People and roles', requiresMemberManagement: true },
+      { id: 'academics', label: 'Academic setup', requiresSchoolManagement: true },
     ],
   },
   {
@@ -33,6 +35,13 @@ const accessChecks = [
 
 function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut }) {
   const [apiStatus, setApiStatus] = useState('Checking API')
+  const [schoolAccess, setSchoolAccess] = useState({
+    isLoading: true,
+    isPlatformAdmin: false,
+    manageableSchoolIds: [],
+    manageableMemberSchoolIds: [],
+    error: '',
+  })
   const [activeSection, setActiveSection] = useState('overview')
   const [activeTab, setActiveTab] = useState('workspace')
   const [accessFilter, setAccessFilter] = useState('all')
@@ -42,6 +51,11 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
   )
   const mobileMenuButtonRef = useRef(null)
   const sidebarRef = useRef(null)
+  const canManageSchools =
+    schoolAccess.isPlatformAdmin || schoolAccess.manageableSchoolIds.length > 0
+  const canManageMembers = schoolAccess.manageableSchoolIds.some((schoolId) =>
+    schoolAccess.manageableMemberSchoolIds.includes(schoolId),
+  )
 
   const activeItem = navigationGroups
     .flatMap((group) => group.items)
@@ -109,6 +123,80 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
       active = false
     }
   }, [accessToken, userId])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadSchoolAccess() {
+      if (!supabaseClient) {
+        setSchoolAccess({
+          isLoading: false,
+          isPlatformAdmin: false,
+          manageableSchoolIds: [],
+          manageableMemberSchoolIds: [],
+          error: 'Supabase is not configured.',
+        })
+        return
+      }
+
+      try {
+        const { data: isPlatformAdmin, error: platformAdminError } =
+          await supabaseClient.rpc('is_platform_admin')
+        if (platformAdminError) throw platformAdminError
+
+        const { data: memberships, error: membershipsError } = await supabaseClient
+          .from('school_members')
+          .select('school_id')
+          .eq('user_id', userId)
+          .eq('status', 'active')
+        if (membershipsError) throw membershipsError
+
+        const manageableSchoolIds = []
+        const manageableMemberSchoolIds = []
+        for (const membership of memberships) {
+          const [schoolPermission, memberPermission] = await Promise.all([
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'school.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'members.manage',
+            }),
+          ])
+          if (schoolPermission.error) throw schoolPermission.error
+          if (memberPermission.error) throw memberPermission.error
+          if (schoolPermission.data) manageableSchoolIds.push(membership.school_id)
+          if (memberPermission.data) manageableMemberSchoolIds.push(membership.school_id)
+        }
+
+        if (active) {
+          setSchoolAccess({
+            isLoading: false,
+            isPlatformAdmin,
+            manageableSchoolIds,
+            manageableMemberSchoolIds,
+            error: '',
+          })
+        }
+      } catch (error) {
+        if (active) {
+          setSchoolAccess({
+            isLoading: false,
+            isPlatformAdmin: false,
+            manageableSchoolIds: [],
+            manageableMemberSchoolIds: [],
+            error: error instanceof Error ? error.message : 'Unable to verify school permissions.',
+          })
+        }
+      }
+    }
+
+    loadSchoolAccess()
+    return () => {
+      active = false
+    }
+  }, [userId])
 
   useEffect(() => {
     window.localStorage.setItem('sms-theme', theme)
@@ -216,20 +304,49 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           {navigationGroups.map((group) => (
             <div className="navigation-group" key={group.label}>
               <p className="navigation-heading">{group.label}</p>
-              {group.items.map((item) => (
-                <button
-                  className={`navigation-item${activeSection === item.id ? ' is-active' : ''}`}
-                  type="button"
-                  key={item.id}
-                  disabled={!item.available}
-                  aria-current={activeSection === item.id ? 'page' : undefined}
-                  title={item.available ? undefined : 'Available in a later milestone'}
-                  onClick={() => selectSection(item.id)}
-                >
-                  <span>{item.label}</span>
-                  {!item.available && <span className="navigation-soon">Soon</span>}
-                </button>
-              ))}
+              {group.items.map((item) => {
+                const requiresPermission =
+                  item.requiresSchoolManagement || item.requiresMemberManagement
+                const hasPermission = item.requiresMemberManagement
+                  ? canManageMembers
+                  : canManageSchools
+                const available =
+                  item.available || (requiresPermission && !schoolAccess.isLoading && hasPermission)
+                const stateLabel = requiresPermission
+                  ? schoolAccess.isLoading
+                    ? 'Checking'
+                    : schoolAccess.error
+                      ? 'Unavailable'
+                      : hasPermission
+                        ? ''
+                        : 'Restricted'
+                  : item.available ? '' : 'Soon'
+
+                return (
+                  <button
+                    className={`navigation-item${activeSection === item.id ? ' is-active' : ''}`}
+                    type="button"
+                    key={item.id}
+                    disabled={!available}
+                    aria-current={activeSection === item.id ? 'page' : undefined}
+                    title={
+                      available
+                        ? undefined
+                        : schoolAccess.error && requiresPermission
+                          ? 'School permissions could not be verified'
+                          : requiresPermission
+                            ? schoolAccess.isLoading
+                              ? 'Checking school permissions'
+                              : 'Required school permissions are missing'
+                            : 'Available in a later milestone'
+                    }
+                    onClick={() => selectSection(item.id)}
+                  >
+                    <span>{item.label}</span>
+                    {stateLabel && <span className="navigation-soon">{stateLabel}</span>}
+                  </button>
+                )
+              })}
             </div>
           ))}
         </nav>
@@ -295,11 +412,22 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
             <p>
               {isOverview
                 ? 'Your school operations workspace starts here.'
-                : `${activeItem?.label} will be available as the foundation milestones are completed.`}
+                : activeSection === 'school-setup'
+                  ? 'Configure school identity, academic settings, classes, grading, and staff.'
+                  : activeSection === 'people'
+                    ? 'Manage school members, roles, invitations, and access.'
+                    : activeSection === 'academics'
+                      ? 'Set the school calendar, class structure, and grading rules.'
+                      : `${activeItem?.label} will be available as the foundation milestones are completed.`}
             </p>
           </div>
 
           {authError && <div className="workspace-alert" role="alert">{authError}</div>}
+          {schoolAccess.error && (
+            <div className="workspace-alert" role="alert">
+              School permissions could not be verified: {schoolAccess.error}
+            </div>
+          )}
 
           {isOverview ? (
             <Card className="welcome-card">
@@ -393,6 +521,22 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                 ]}
               />
             </Card>
+          ) : ['school-setup', 'people', 'academics'].includes(activeSection) ? (
+            <SchoolSetup
+              key={activeSection}
+              userEmail={userEmail}
+              accessToken={accessToken}
+              isPlatformAdmin={schoolAccess.isPlatformAdmin}
+              manageableSchoolIds={schoolAccess.manageableSchoolIds}
+              manageableMemberSchoolIds={schoolAccess.manageableMemberSchoolIds}
+              initialView={
+                activeSection === 'people'
+                  ? 'members'
+                  : activeSection === 'academics'
+                    ? 'academic'
+                    : 'profile'
+              }
+            />
           ) : (
             <section className="coming-soon-card" aria-labelledby="coming-soon-title">
               <span className="coming-soon-mark" aria-hidden="true">A</span>
@@ -406,7 +550,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
 
           <footer className="workspace-footer">
             <span>APEX LABS SMS</span>
-            <span>Milestone 3 · UI foundation</span>
+            <span>Milestone 4 · School setup</span>
           </footer>
         </main>
       </div>

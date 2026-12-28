@@ -1,5 +1,6 @@
 import express from 'express'
 import { requireAuthentication } from './auth.js'
+import schoolMembersRouter from './schoolMembers.js'
 
 const app = express()
 
@@ -14,5 +15,7 @@ app.get('/api/me', requireAuthentication, (request, response) => {
   const { id, email } = request.authenticatedUser
   response.json({ user: { id, email } })
 })
+
+app.use('/api', schoolMembersRouter)
 
 export default app

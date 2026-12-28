@@ -73,5 +73,23 @@ export async function requireAuthentication(request, response, next) {
   }
 
   request.authenticatedUser = data.user
+  request.accessToken = accessToken
   return next()
+}
+
+export function createUserSupabaseClient(accessToken) {
+  if (!supabaseUrl || !supabaseAnonKey || !accessToken) {
+    return null
+  }
+
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    global: {
+      headers: { authorization: `Bearer ${accessToken}` },
+    },
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  })
 }

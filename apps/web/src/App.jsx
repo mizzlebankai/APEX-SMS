@@ -17,6 +17,14 @@ function App() {
     }
 
     let active = true
+    const inviteCallback = new URLSearchParams(window.location.search).get('auth') === 'invite'
+
+    function clearInviteCallback() {
+      const callbackUrl = new URL(window.location.href)
+      callbackUrl.searchParams.delete('auth')
+      window.history.replaceState(window.history.state, '', callbackUrl)
+    }
+
     const {
       data: { subscription },
     } = supabaseClient.auth.onAuthStateChange((event, nextSession) => {
@@ -27,6 +35,9 @@ function App() {
       setSession(nextSession)
       if (event === 'PASSWORD_RECOVERY') {
         setAuthMode('update-password')
+      } else if (event === 'SIGNED_IN' && inviteCallback) {
+        setAuthMode('update-password')
+        clearInviteCallback()
       }
     })
 
@@ -41,6 +52,10 @@ function App() {
           setAuthError(error.message)
         } else {
           setSession(data.session)
+          if (data.session && inviteCallback) {
+            setAuthMode('update-password')
+            clearInviteCallback()
+          }
         }
         setIsLoading(false)
       })

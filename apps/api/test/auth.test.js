@@ -42,6 +42,40 @@ test('protected user endpoint rejects requests without a bearer token', async ()
   })
 })
 
+test('school member management rejects requests without a bearer token', async () => {
+  const response = await fetch(
+    `${baseUrl}/api/schools/11111111-1111-4111-8111-111111111111/members`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: 'teacher@example.test',
+        roleKey: 'teacher',
+        invite: false,
+      }),
+    },
+  )
+
+  assert.equal(response.status, 401)
+  assert.equal((await response.json()).error.code, 'UNAUTHENTICATED')
+})
+
+test('school provisioning rejects requests without a bearer token', async () => {
+  const response = await fetch(`${baseUrl}/api/platform/schools`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Example School',
+      slug: 'example-school',
+      initialAdminEmail: 'admin@example.test',
+      inviteIfNew: false,
+    }),
+  })
+
+  assert.equal(response.status, 401)
+  assert.equal((await response.json()).error.code, 'UNAUTHENTICATED')
+})
+
 test(
   'protected user endpoint reports missing Supabase configuration',
   { skip: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) },

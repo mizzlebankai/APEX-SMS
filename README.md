@@ -22,6 +22,8 @@ npx supabase db push --remote
 
 Copy `apps\api\.env.example` to `apps\api\.env` and `apps\web\.env.example` to `apps\web\.env.local`. Set each Supabase URL and public anon key from the hosted project's API settings. These public client keys are protected by the database policies; never put a service-role key in the web app or commit local environment files.
 
+School member lookup and email invitations require `SUPABASE_SERVICE_ROLE_KEY` in `apps\api\.env` only. Set `SUPABASE_SITE_URL` to the web app origin and allow that URL in Supabase Auth redirect settings. The API uses the service-role key only for server-side account lookup/invitation; membership and role changes remain authorized by the caller's user token and database permissions. Never place this key in `apps\web\.env.local`, logs, or source control.
+
 To run the local Supabase stack and school-isolation tests (requires Docker):
 
 ```powershell
