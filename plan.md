@@ -216,7 +216,7 @@ Exit checks:
 
 ### M2 - Database and identity
 
-Status: Hosted Supabase project is linked, both identity migrations are applied, and the first platform administrator is provisioned. Database/RLS and app checks pass in GitHub Actions. M2 remains in progress pending a final password-recovery check after the recovery-route fix.
+Status: Hosted Supabase project is linked, both identity migrations are applied, and the first platform administrator is provisioned. Database/RLS and app checks pass in GitHub Actions. M2 remains in progress pending a final password-recovery check after the recovery-route fix and email rate-limit cooldown.
 
 Validation completed:
 
@@ -226,21 +226,20 @@ Validation completed:
 - The confirmed Auth account `mizzlebankai@gmail.com` is present in `public.platform_admins`; assignment was verified with a read-only query.
 - User confirmed Supabase sign-in succeeds and the workspace reports `API session verified`.
 - School provisioning now writes an audit event; the hosted function definition and existing platform-admin assignment were verified with a read-only query.
-- GitHub Actions run 2 passed app checks and all 12 pgTAP assertions using an isolated local Supabase stack on its hosted runner.
-- The user received the password-reset email, but its link opened the workspace instead of the update-password form. The app now keeps the recovery screen visible for a recovery session; re-test the full reset and sign-in.
+- GitHub Actions run 4 passed app checks and all 12 pgTAP assertions using an isolated local Supabase stack on its hosted runner.
+- The user received a password-reset email, but its link initially opened the workspace instead of the update-password form. The app now keeps the recovery screen visible for a recovery session; the fix passed CI.
+- A subsequent recovery attempt was blocked by Supabase's email rate limit. Wait for the configured cooldown before re-requesting the email and verifying password update plus sign-in.
 - The API reached hosted Supabase Auth and correctly rejected an invalid bearer token with `401 INVALID_TOKEN`.
 - `npm run build`, `npm run lint` and `npm run test:api` pass.
-- `npm run test:api` passes all three tests in the default test environment.
 
 Remaining verification:
 
-- The remote migration was applied successfully. The CLI labels the hosted project environment as `production`; avoid running test fixtures against it.
 - The hosted project is marked production; RLS fixtures ran only on the disposable CI stack, not the hosted database.
-- Re-test password recovery: the reset email arrives; verify its link now presents the new-password form, update the password, and sign in again.
+- After the email rate limit cools down, request a fresh reset email, follow its link, set a new password and sign in again.
 
 Resume checklist:
 
-1. Complete password recovery: request the reset email, follow its link, set a new password and sign in again.
+1. Complete password recovery after the configured email rate limit cools down.
 2. Keep M2 marked in progress until the recovery check passes; do not begin pilot use before all M2 exit checks are complete.
 
 At last check, the Vite web app and API responded successfully at `http://localhost:5173` and `http://localhost:3001/api/health`.
