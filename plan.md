@@ -226,7 +226,7 @@ Validation completed:
 - The confirmed Auth account `mizzlebankai@gmail.com` is present in `public.platform_admins`; assignment was verified with a read-only query.
 - User confirmed Supabase sign-in succeeds and the workspace reports `API session verified`.
 - School provisioning now writes an audit event; the hosted function definition and existing platform-admin assignment were verified with a read-only query.
-- GitHub Actions run 4 passed app checks and all 12 pgTAP assertions using an isolated local Supabase stack on its hosted runner.
+- GitHub Actions run 6 passed app checks and all 16 pgTAP assertions using an isolated local Supabase stack on its hosted runner. Coverage includes cross-school isolation, default-deny teacher permissions, explicit custom-role grants, audit-log visibility, provisioning audit events and school creation authorization.
 - The user received a password-reset email, but its link initially opened the workspace instead of the update-password form. The app now keeps the recovery screen visible for a recovery session; the fix passed CI.
 - A subsequent recovery attempt was blocked by Supabase's email rate limit. Wait for the configured cooldown before re-requesting the email and verifying password update plus sign-in.
 - The API reached hosted Supabase Auth and correctly rejected an invalid bearer token with `401 INVALID_TOKEN`.
