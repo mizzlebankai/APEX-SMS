@@ -1,0 +1,16 @@
+{
+  "name": "apex-labs-school-management-system",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @apex-labs/sms-web",
+    "dev:api": "npm run dev --workspace @apex-labs/sms-api",
+    "build": "npm run build --workspace @apex-labs/sms-web",
+    "lint": "npm run lint --workspace @apex-labs/sms-web",
+    "test:api": "npm run test --workspace @apex-labs/sms-api"
+  }
+}

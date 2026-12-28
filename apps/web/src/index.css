@@ -1,0 +1,40 @@
+:root {
+  font-family: Inter, "Segoe UI", sans-serif;
+  color: #1f2937;
+  background: #f3f6fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --sms-navy: #142f50;
+  --sms-blue: #2563a6;
+  --sms-teal: #14a38b;
+  --sms-primary-bg: #2563a6;
+  --sms-primary-hover: #142f50;
+  --sms-canvas: #f3f6fa;
+  --sms-surface: #fff;
+  --sms-surface-subtle: #f8fafc;
+  --sms-border: #dce3eb;
+  --sms-text: #1f2937;
+  --sms-muted: #5b6878;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--sms-canvas);
+  color: var(--sms-text);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgb(37 99 166 / 18%);
+}
