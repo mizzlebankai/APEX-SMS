@@ -28,6 +28,14 @@
   padding: 0.25rem 0 0.75rem;
 }
 
+.setup-school-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
 .setup-school-heading h2,
 .setup-panel-heading h2 {
   margin: 0;
@@ -269,30 +277,6 @@
 
 .school-setup > .ui-feedback {
   max-width: 60rem;
-}
-
-.workspace-shell[data-theme='dark'] .school-setup .ui-feedback--info {
-  border-color: #36516d;
-  background: #1b3044;
-  color: #c0defa;
-}
-
-.workspace-shell[data-theme='dark'] .school-setup .ui-feedback--success {
-  border-color: #356457;
-  background: #19372f;
-  color: #a7e4d1;
-}
-
-.workspace-shell[data-theme='dark'] .school-setup .ui-feedback--warning {
-  border-color: #735d2b;
-  background: #3b321d;
-  color: #f2d58d;
-}
-
-.workspace-shell[data-theme='dark'] .school-setup .ui-feedback--error {
-  border-color: #713c43;
-  background: #3b2228;
-  color: #ffc1c1;
 }
 
 @media (max-width: 760px) {

@@ -1,0 +1,157 @@
+.attendance {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.attendance-heading,
+.attendance-section-heading,
+.attendance-toolbar,
+.attendance-actions,
+.attendance-reopen,
+.attendance-correction-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.attendance-heading,
+.attendance-section-heading {
+  justify-content: space-between;
+}
+
+.attendance-heading h2,
+.attendance-section-heading h3,
+.attendance-corrections h3 {
+  margin: 0;
+  color: var(--sms-navy);
+}
+
+.attendance-heading p,
+.attendance-section-heading p {
+  margin: 0.3rem 0 0;
+  color: var(--sms-muted);
+  font-size: 0.84rem;
+}
+
+.attendance-heading > .ui-field {
+  min-width: min(100%, 17rem);
+}
+
+.attendance-toolbar {
+  flex-wrap: wrap;
+  padding: 1rem;
+}
+
+.attendance-toolbar > .ui-field {
+  min-width: 12rem;
+  flex: 1 1 12rem;
+}
+
+.attendance-date-field {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--sms-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.attendance-date-field input,
+.attendance-note,
+.attendance-reopen input {
+  min-height: 2.8rem;
+  border: 1px solid var(--sms-outline);
+  border-radius: var(--sms-shape-small);
+  background: var(--sms-surface-container);
+  color: var(--sms-text);
+  padding: 0.6rem 0.8rem;
+}
+
+.attendance-date-field input:focus,
+.attendance-note:focus,
+.attendance-reopen input:focus {
+  border-color: var(--sms-primary);
+  outline: 0;
+  background: var(--sms-surface);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--sms-primary) 16%, transparent);
+}
+
+.attendance-panel {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.attendance-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.attendance-identity strong,
+.attendance-identity small {
+  display: block;
+}
+
+.attendance-identity small {
+  color: var(--sms-muted);
+  margin-top: 0.15rem;
+}
+
+.attendance-reopen,
+.attendance-corrections {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--sms-border);
+}
+
+.attendance-reopen {
+  flex-wrap: wrap;
+}
+
+.attendance-reopen label {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.attendance-reopen input {
+  flex: 1 1 16rem;
+}
+
+.attendance-corrections {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.attendance-correction-row {
+  flex-wrap: wrap;
+  padding: 0.8rem;
+  border: 1px solid var(--sms-border);
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-surface-container);
+}
+
+.attendance-correction-row > strong {
+  min-width: 10rem;
+}
+
+.attendance-correction-row .ui-field {
+  min-width: 10rem;
+}
+
+.attendance-correction-row .attendance-note {
+  flex: 1 1 12rem;
+}
+
+@media (max-width: 42rem) {
+  .attendance-heading,
+  .attendance-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .attendance-heading > .ui-field,
+  .attendance-actions {
+    width: 100%;
+  }
+}

@@ -3,29 +3,44 @@
 }
 
 .workspace-shell {
-  --sms-surface: #fff;
-  --sms-surface-subtle: #f8fafc;
-  --sms-shadow: 0 1rem 2.5rem rgb(20 47 80 / 7%);
   display: grid;
   min-height: 100vh;
-  grid-template-columns: 16rem minmax(0, 1fr);
-  background: var(--sms-canvas);
+  grid-template-columns: 17rem minmax(0, 1fr);
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--sms-tertiary-container) 36%, transparent), transparent 36rem),
+    var(--sms-canvas);
   color: var(--sms-text);
 }
 
 .workspace-shell[data-theme='dark'] {
   color-scheme: dark;
-  --sms-navy: #e8f0fb;
-  --sms-blue: #7db7f5;
-  --sms-teal: #57d3ba;
-  --sms-teal-strong: #57d3ba;
-  --sms-canvas: #111b29;
-  --sms-surface: #192638;
-  --sms-surface-subtle: #223247;
-  --sms-border: #33465d;
-  --sms-text: #e3ebf5;
-  --sms-muted: #aab8c9;
-  --sms-shadow: 0 1rem 2.5rem rgb(0 0 0 / 20%);
+  --sms-primary: #c7bdff;
+  --sms-on-primary: #302080;
+  --sms-primary-container: #4032a5;
+  --sms-on-primary-container: #e8e1ff;
+  --sms-secondary: #a1d0c5;
+  --sms-secondary-container: #205047;
+  --sms-tertiary: #ffb2c0;
+  --sms-tertiary-container: #7f2940;
+  --sms-error: #ffb4ab;
+  --sms-error-container: #93000a;
+  --sms-warning: #f2cf72;
+  --sms-success: #a1d7b7;
+  --sms-navy: #e7e1f2;
+  --sms-blue: var(--sms-primary);
+  --sms-teal: var(--sms-secondary);
+  --sms-teal-strong: #bcece1;
+  --sms-primary-bg: var(--sms-primary);
+  --sms-primary-hover: #d8d1ff;
+  --sms-canvas: #15131b;
+  --sms-surface: #1d1a24;
+  --sms-surface-subtle: #282531;
+  --sms-surface-container: #24212c;
+  --sms-border: #393542;
+  --sms-text: #e7e1ed;
+  --sms-muted: #c5becf;
+  --sms-outline: #928b9d;
+  --sms-shadow: 0 0.8rem 2rem rgb(0 0 0 / 24%);
 }
 
 .workspace-sidebar {
@@ -35,9 +50,9 @@
   height: 100vh;
   min-height: 38rem;
   flex-direction: column;
-  padding: 1.5rem 1rem 1rem;
+  padding: 1.35rem 0.85rem 1rem;
   border-right: 1px solid var(--sms-border);
-  background: var(--sms-surface);
+  background: color-mix(in srgb, var(--sms-surface-container) 78%, var(--sms-surface));
   visibility: visible;
 }
 
@@ -67,7 +82,7 @@
   justify-content: center;
   padding: 0.35rem;
   border: 1px solid var(--sms-border);
-  border-radius: 0.5rem;
+  border-radius: var(--sms-shape-full);
   background: var(--sms-surface);
   color: var(--sms-text);
   font: inherit;
@@ -102,9 +117,9 @@
   height: 2.5rem;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 0.75rem;
-  background: var(--sms-navy);
-  color: var(--sms-surface);
+  border-radius: 1.05rem 1.05rem 1.05rem 0.4rem;
+  background: var(--sms-primary);
+  color: var(--sms-on-primary);
   font-size: 1.15rem;
   font-weight: 700;
 }
@@ -112,11 +127,12 @@
 .workspace-scope {
   display: grid;
   gap: 0.2rem;
-  margin: 2rem 0 1.5rem;
-  padding: 0.85rem 0.8rem;
-  border: 1px solid var(--sms-border);
-  border-radius: 0.75rem;
-  background: var(--sms-surface-subtle);
+  margin: 1.5rem 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid transparent;
+  border-radius: 1.25rem 1.25rem 1.25rem 0.4rem;
+  background: var(--sms-surface);
+  box-shadow: var(--sms-shadow);
 }
 
 .workspace-scope-label,
@@ -140,7 +156,7 @@
 
 .workspace-navigation {
   display: grid;
-  gap: 1.25rem;
+  gap: 1.1rem;
 }
 
 .navigation-group {
@@ -161,7 +177,7 @@
   gap: 0.5rem;
   padding: 0.55rem 0.7rem;
   border: 0;
-  border-radius: 0.55rem;
+  border-radius: var(--sms-shape-full);
   background: transparent;
   color: var(--sms-text);
   font: inherit;
@@ -178,9 +194,9 @@
 }
 
 .navigation-item.is-active {
-  background: color-mix(in srgb, var(--sms-blue) 12%, var(--sms-surface));
-  color: var(--sms-blue);
-  font-weight: 650;
+  background: var(--sms-primary-container);
+  color: var(--sms-on-primary-container);
+  font-weight: 700;
 }
 
 .navigation-item:disabled {
@@ -239,13 +255,13 @@
   z-index: 5;
   top: 0;
   display: flex;
-  min-height: 4.5rem;
+  min-height: 4.75rem;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0 2rem;
+  padding: 0 clamp(1rem, 3vw, 2.5rem);
   border-bottom: 1px solid var(--sms-border);
-  background: var(--sms-surface);
+  background: color-mix(in srgb, var(--sms-surface) 92%, var(--sms-primary-container));
 }
 
 .topbar-leading,
@@ -296,7 +312,7 @@
   height: 0.5rem;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #d4a444;
+  background: var(--sms-warning);
 }
 
 .api-status.is-online .status-dot {
@@ -318,7 +334,7 @@
   min-height: 2.3rem;
   padding: 0.4rem 0.7rem;
   border: 1px solid var(--sms-border);
-  border-radius: 0.5rem;
+  border-radius: var(--sms-shape-full);
   background: var(--sms-surface);
   color: var(--sms-text);
   font: inherit;
@@ -334,8 +350,8 @@
 }
 
 .sign-out-button {
-  border-color: var(--sms-blue);
-  color: var(--sms-blue);
+  border-color: var(--sms-primary);
+  color: var(--sms-primary);
 }
 
 .theme-toggle:hover,
@@ -344,7 +360,7 @@
 }
 
 .sign-out-button:hover {
-  background: color-mix(in srgb, var(--sms-blue) 9%, var(--sms-surface));
+  background: var(--sms-primary-container);
 }
 
 .mobile-menu-button {
@@ -352,7 +368,7 @@
 }
 
 .workspace-content {
-  width: min(100%, 78rem);
+  width: min(100%, 90rem);
   min-height: calc(100vh - 4.5rem);
   margin: 0 auto;
   padding: clamp(1.5rem, 4vw, 3.5rem);
@@ -373,9 +389,9 @@
 .page-heading h1 {
   margin: 0;
   color: var(--sms-navy);
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
 }
 
 .page-heading > p:last-child {
@@ -386,8 +402,8 @@
 
 .welcome-card,
 .coming-soon-card {
-  border: 1px solid var(--sms-border);
-  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--sms-border) 65%, transparent);
+  border-radius: var(--sms-shape-large);
   background: var(--sms-surface);
   box-shadow: var(--sms-shadow);
 }
@@ -430,8 +446,8 @@
   gap: 0.75rem;
   padding: 1rem;
   border: 1px solid var(--sms-border);
-  border-radius: 0.75rem;
-  background: var(--sms-surface-subtle);
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-surface-container);
 }
 
 .setup-status-icon {
@@ -482,8 +498,8 @@
   gap: 0.65rem;
   padding: 1rem;
   border: 1px solid var(--sms-border);
-  border-radius: 0.75rem;
-  background: var(--sms-surface-subtle);
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-surface-container);
 }
 
 .access-check-list {
@@ -515,15 +531,15 @@
   justify-self: start;
   padding: 0.23rem 0.5rem;
   border-radius: 999px;
-  background: #fff4d6;
-  color: #765212;
+  background: color-mix(in srgb, var(--sms-warning) 16%, var(--sms-surface));
+  color: var(--sms-warning);
   font-size: 0.68rem;
   font-weight: 600;
 }
 
 .workspace-shell[data-theme='dark'] .status-badge {
-  background: #46391d;
-  color: #f2d58d;
+  background: color-mix(in srgb, var(--sms-warning) 22%, var(--sms-surface));
+  color: var(--sms-warning);
 }
 
 .coming-soon-card {
@@ -539,9 +555,9 @@
   height: 2.75rem;
   margin-bottom: 1rem;
   place-items: center;
-  border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--sms-blue) 12%, var(--sms-surface));
-  color: var(--sms-blue);
+  border-radius: 1rem 1rem 1rem 0.3rem;
+  background: var(--sms-tertiary-container);
+  color: var(--sms-tertiary);
   font-weight: 700;
 }
 
@@ -552,10 +568,10 @@
 .workspace-alert {
   margin-bottom: 1.25rem;
   padding: 0.85rem 1rem;
-  border: 1px solid #e5b9b9;
-  border-radius: 0.65rem;
-  background: #fff3f3;
-  color: #822f2f;
+  border: 1px solid transparent;
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-error-container);
+  color: var(--sms-error);
   font-size: 0.88rem;
 }
 
@@ -576,7 +592,7 @@
 
 .workspace-shell button:focus-visible,
 .workspace-brand:focus-visible {
-  outline: 3px solid var(--sms-blue);
+  outline: 3px solid color-mix(in srgb, var(--sms-primary) 65%, transparent);
   outline-offset: 2px;
 }
 

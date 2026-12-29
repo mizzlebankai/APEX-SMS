@@ -1,24 +1,45 @@
 :root {
-  font-family: Inter, "Segoe UI", sans-serif;
-  color: #1f2937;
-  background: #f3f6fa;
+  font-family: "Roboto", "Segoe UI", sans-serif;
+  color: #201d2b;
+  background: #f7f5fc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --sms-navy: #142f50;
-  --sms-blue: #2563a6;
-  --sms-teal: #14a38b;
-  --sms-teal-strong: #06745f;
-  --sms-primary-bg: #2563a6;
-  --sms-primary-hover: #142f50;
-  --sms-canvas: #f3f6fa;
+  --sms-primary: #5546c7;
+  --sms-on-primary: #fff;
+  --sms-primary-container: #e8e1ff;
+  --sms-on-primary-container: #25106f;
+  --sms-secondary: #376a61;
+  --sms-secondary-container: #bcece1;
+  --sms-tertiary: #a34058;
+  --sms-tertiary-container: #ffd9df;
+  --sms-error: #ba1a1a;
+  --sms-error-container: #ffdad6;
+  --sms-warning: #795900;
+  --sms-success: #246b4b;
+  --sms-navy: #302b42;
+  --sms-blue: var(--sms-primary);
+  --sms-teal: #3f8277;
+  --sms-teal-strong: #275e55;
+  --sms-primary-bg: var(--sms-primary);
+  --sms-primary-hover: #4032a5;
+  --sms-canvas: #f7f5fc;
   --sms-surface: #fff;
-  --sms-surface-subtle: #f8fafc;
-  --sms-border: #dce3eb;
-  --sms-text: #1f2937;
-  --sms-muted: #5b6878;
+  --sms-surface-subtle: #f0eef7;
+  --sms-surface-container: #eeecf4;
+  --sms-border: #dfdbe8;
+  --sms-text: #201d2b;
+  --sms-muted: #625e70;
+  --sms-outline: #797487;
+  --sms-shadow: 0 0.6rem 1.8rem rgb(50 42 84 / 7%);
+  --sms-shape-small: 0.75rem;
+  --sms-shape-medium: 1.25rem;
+  --sms-shape-large: 1.75rem;
+  --sms-shape-full: 999px;
+  --ui-border: var(--sms-border);
+  --ui-muted: var(--sms-muted);
 }
 
 body {
@@ -37,5 +58,10 @@ textarea {
 }
 
 ::selection {
-  background: rgb(37 99 166 / 18%);
+  background: color-mix(in srgb, var(--sms-primary) 22%, transparent);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--sms-primary) 65%, transparent);
+  outline-offset: 2px;
 }

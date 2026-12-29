@@ -473,4 +473,144 @@ router.patch(
   },
 )
 
+router.post(
+  '/platform/schools/:schoolId/suspend',
+  requireAuthentication,
+  async (request, response) => {
+    const { schoolId } = request.params
+    const reason = typeof request.body?.reason === 'string' ? request.body.reason.trim() : ''
+    if (!uuidPattern.test(schoolId)) {
+      return response.status(400).json({
+        error: { code: 'INVALID_SCHOOL_ID', message: 'A valid school ID is required.' },
+      })
+    }
+    if (reason.length < 1 || reason.length > 2000) {
+      return response.status(400).json({
+        error: { code: 'INVALID_REASON', message: 'A termination reason is required.' },
+      })
+    }
+    const userClient = createUserSupabaseClient(request.accessToken)
+    if (!userClient) {
+      return response.status(503).json({
+        error: { code: 'AUTH_NOT_CONFIGURED', message: 'Supabase Auth is not configured.' },
+      })
+    }
+    const { error } = await userClient.rpc('suspend_school', {
+      p_school_id: schoolId,
+      p_reason: reason,
+    })
+    if (error) {
+      if (error.code === '42501') {
+        return response.status(403).json({
+          error: { code: 'PLATFORM_ADMIN_REQUIRED', message: error.message },
+        })
+      }
+      if (error.code === 'P0002') {
+        return response.status(404).json({
+          error: { code: 'SCHOOL_NOT_FOUND', message: error.message },
+        })
+      }
+      return sendSupabaseFailure(response, error, 'School suspension')
+    }
+    return response.json({ status: 'terminated' })
+  },
+)
+
+router.post(
+  '/platform/schools/:schoolId/reactivate',
+  requireAuthentication,
+  async (request, response) => {
+    const { schoolId } = request.params
+    const reason = typeof request.body?.reason === 'string' ? request.body.reason.trim() : ''
+    if (!uuidPattern.test(schoolId)) {
+      return response.status(400).json({
+        error: { code: 'INVALID_SCHOOL_ID', message: 'A valid school ID is required.' },
+      })
+    }
+    if (reason.length < 1 || reason.length > 2000) {
+      return response.status(400).json({
+        error: { code: 'INVALID_REASON', message: 'A reactivation reason is required.' },
+      })
+    }
+    const userClient = createUserSupabaseClient(request.accessToken)
+    if (!userClient) {
+      return response.status(503).json({
+        error: { code: 'AUTH_NOT_CONFIGURED', message: 'Supabase Auth is not configured.' },
+      })
+    }
+    const { error } = await userClient.rpc('reactivate_school', {
+      p_school_id: schoolId,
+      p_reason: reason,
+    })
+    if (error) {
+      if (error.code === '42501') {
+        return response.status(403).json({
+          error: { code: 'PLATFORM_ADMIN_REQUIRED', message: error.message },
+        })
+      }
+      if (error.code === 'P0002') {
+        return response.status(404).json({
+          error: { code: 'SCHOOL_NOT_FOUND', message: error.message },
+        })
+      }
+      return sendSupabaseFailure(response, error, 'School reactivation')
+    }
+    return response.json({ status: 'active' })
+  },
+)
+
+router.delete(
+  '/platform/schools/:schoolId',
+  requireAuthentication,
+  async (request, response) => {
+    const { schoolId } = request.params
+    const confirmationName = typeof request.body?.confirmationName === 'string'
+      ? request.body.confirmationName
+      : ''
+    const reason = typeof request.body?.reason === 'string'
+      ? request.body.reason.trim()
+      : ''
+    if (!uuidPattern.test(schoolId)) {
+      return response.status(400).json({
+        error: { code: 'INVALID_SCHOOL_ID', message: 'A valid school ID is required.' },
+      })
+    }
+    if (reason.length < 1 || reason.length > 2000) {
+      return response.status(400).json({
+        error: { code: 'INVALID_REASON', message: 'A permanent deletion reason is required.' },
+      })
+    }
+    const userClient = createUserSupabaseClient(request.accessToken)
+    if (!userClient) {
+      return response.status(503).json({
+        error: { code: 'AUTH_NOT_CONFIGURED', message: 'Supabase Auth is not configured.' },
+      })
+    }
+    const { error } = await userClient.rpc('purge_school', {
+      p_school_id: schoolId,
+      p_confirmation_name: confirmationName,
+      p_reason: reason,
+    })
+    if (error) {
+      if (error.code === '42501') {
+        return response.status(403).json({
+          error: { code: 'PLATFORM_ADMIN_REQUIRED', message: error.message },
+        })
+      }
+      if (error.code === 'P0002') {
+        return response.status(404).json({
+          error: { code: 'SCHOOL_NOT_FOUND', message: error.message },
+        })
+      }
+      if (error.code === '22023' || error.code === 'P0001') {
+        return response.status(409).json({
+          error: { code: 'SCHOOL_PURGE_CONFIRMATION_REQUIRED', message: error.message },
+        })
+      }
+      return sendSupabaseFailure(response, error, 'School permanent purge')
+    }
+    return response.json({ deleted: true })
+  },
+)
+
 export default router

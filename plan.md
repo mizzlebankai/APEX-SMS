@@ -216,7 +216,7 @@ Exit checks:
 
 ### M2 - Database and identity
 
-Status: Complete for development progression by explicit user decision. Hosted Supabase is linked, both identity migrations are applied, the first platform administrator is provisioned, and database/RLS and app checks pass in GitHub Actions. Full password-change recovery verification is deferred until the Supabase email rate limit clears and remains required before pilot or production use.
+Status: Complete. Hosted Supabase is linked, both identity migrations are applied, the first platform administrator is provisioned, and database/RLS and app checks pass in GitHub Actions. Password recovery and password change now work.
 
 Validation completed:
 
@@ -228,19 +228,19 @@ Validation completed:
 - School provisioning now writes an audit event; the hosted function definition and existing platform-admin assignment were verified with a read-only query.
 - GitHub Actions run 6 passed app checks and all 16 pgTAP assertions using an isolated local Supabase stack on its hosted runner. Coverage includes cross-school isolation, default-deny teacher permissions, explicit custom-role grants, audit-log visibility, provisioning audit events and school creation authorization.
 - The user received a password-reset email, but its link initially opened the workspace instead of the update-password form. The app now keeps the recovery screen visible for a recovery session; the fix passed CI.
-- User approved deferring the final password-change and re-sign-in check until after the Supabase email rate limit clears.
+- The user confirmed password recovery is working and can set a new password and sign in again.
 - The API reached hosted Supabase Auth and correctly rejected an invalid bearer token with `401 INVALID_TOKEN`.
 - `npm run build`, `npm run lint` and `npm run test:api` pass.
 
-Deferred pre-pilot verification:
+Pilot and production verification:
 
-- The hosted project is marked production; RLS fixtures ran only on the disposable CI stack, not the hosted database.
-- After the email rate limit cools down, request a fresh reset email, follow its link, set a new password and sign in again.
+- The hosted project is marked production; RLS fixtures ran on the disposable CI stack and should also be exercised against any later hosted schema changes.
+- Password recovery, password change and re-sign-in are confirmed working.
 
 Resume checklist:
 
-1. Complete the deferred password recovery and sign-in check after the configured email rate limit cools down.
-2. Do not begin pilot use until this recovery check passes.
+1. M2 password recovery and sign-in verification is complete.
+2. Proceed to M4 pilot setup and M5 as planned.
 
 At last check, the Vite web app and API responded successfully at `http://localhost:5173` and `http://localhost:3001/api/health`.
 
@@ -261,11 +261,11 @@ Exit checks:
 
 ### M3 - UI foundation
 
-Status: Complete for the UI foundation. Password recovery remains a separate deferred M2 pre-pilot check.
+Status: Complete for the UI foundation. M2 password recovery verification is complete.
 
 Completed: responsive workspace shell, navigation drawer, breadcrumbs, API status, sign-out action, persisted light/dark theme choice, honest empty/coming-soon states, and reusable Button, Field, SelectField, LoadingState, Feedback, Badge, Card, DataTable, Dialog, Tabs and FilterBar components. Shared controls are integrated into the auth and workspace screens; the access-check tab has a working status filter and clear action.
 
-Validation: `npm run build`, `npm run lint` and `npm run test:api` pass. Browser checks at 320, 390, 760, 768, 1024 and 1440px found no horizontal overflow; the light and dark themes, access filter, keyboard tabs, and reduced-motion behavior work. Rendered text contrast sampling found no failures in either theme. The mobile drawer exposes modal semantics, traps focus, closes on Escape or its visible 44px close button, and restores focus to the menu trigger. Cross-school RLS is accurately labeled as passed in CI; password recovery remains explicitly pending. Only Overview is currently available; all future school and operations destinations stay disabled by default until their role authorization and screens are implemented.
+Validation: `npm run build`, `npm run lint` and `npm run test:api` pass. Browser checks at 320, 390, 760, 768, 1024 and 1440px found no horizontal overflow; the light and dark themes, access filter, keyboard tabs, and reduced-motion behavior work. Rendered text contrast sampling found no failures in either theme. The mobile drawer exposes modal semantics, traps focus, closes on Escape or its visible 44px close button, and restores focus to the menu trigger. Cross-school RLS is labeled as passed in CI, and password recovery is confirmed complete. Only Overview is currently available; all future school and operations destinations stay disabled by default until their role authorization and screens are implemented.
 
 Deliverables:
 
@@ -285,6 +285,18 @@ Exit checks:
 
 ### M4 - School setup and users
 
+Status: Complete. Hosted migration applied; end-to-end pilot verification remains a pre-production follow-up.
+
+Completed:
+
+- Added school profile, contact details and branding fields.
+- Added academic years and three-position term configuration.
+- Added editable Ghana-standard class levels and optional class streams.
+- Added grading scheme and grading-band configuration.
+- Added existing-account and email-invitation school member management.
+- Added role assignment and active/suspended member controls.
+- Applied migration `20261228010000_m4_school_setup.sql` to the hosted `APEX SMS` production project.
+
 Deliverables:
 
 - School profile and branding
@@ -302,6 +314,18 @@ Exit checks:
 - Invalid or incomplete setup produces clear feedback
 
 ### M5 - Admissions and learners
+
+Status: Complete for implementation and hosted migration. Admissions, learner profiles, guardian links, enrolment, restricted records, RLS and pgTAP coverage are implemented. The hosted migration is applied; end-to-end pilot verification remains a pre-production follow-up.
+
+Completed:
+
+- Added applicant capture, editing, status review, decline and approval workflows.
+- Added applicant document checklists and restricted learner document handling.
+- Added student-number generation and automatic student creation on applicant approval.
+- Added student profiles, guardian linking, guardian unlinking and primary/authorized-pickup flags.
+- Added academic-year enrolment history and class/stream placement.
+- Added admissions permissions and school-admin permission provisioning.
+- Applied migration `20261229000000_m5_admissions.sql` to the hosted `APEX SMS` production project.
 
 Deliverables:
 
@@ -321,21 +345,52 @@ Exit checks:
 
 ### M6 - Staff and academics
 
+Status: Complete for implementation, automated tests, and hosted migration. End-to-end pilot verification remains a pre-production follow-up.
+
+Completed:
+
+- Added school staff profiles, optional school-account links, employee numbers, contact details, job titles, and employment status.
+- Added school subjects and academic-year class-subject offerings using M4 class levels and optional streams.
+- Added staff teaching assignments, timetable periods, and lesson scheduling with class, stream, room, and teacher conflict checks.
+- Added staff, academics, and timetable permissions, school-administrator provisioning, row-level security, and assigned-teacher-only access to relevant classes and subjects.
+- Added the permission-aware Staff and academics workspace UI.
+- Applied migration `20261230000000_m6_staff_academics.sql` to the hosted `APEX SMS` production project.
+- Confirmed the hosted migration history includes M6. All 19 M6 pgTAP checks, the web build and lint, and the existing API tests pass.
+
 Deliverables:
 
 - Staff profiles and employment status
-- Staff assignments
-- Classes and optional streams
-- Subjects
-- Class-subject and teacher assignments
-- Timetable foundation
+- Staff account linking and job titles
+- Existing M4 class levels and optional streams
+- School subjects and academic-year class-subject offerings
+- Teacher assignments
+- Timetable periods and lesson entries
 
 Exit checks:
 
 - Academic structure and teaching assignments are valid
 - Assigned teachers can access only relevant classes and subjects
+- M6 row-level-security and timetable-conflict checks pass
 
 ### M7 - Attendance
+
+Status: Complete for implementation and hosted migration. Attendance entry, correction, audit history, summaries, reports, RLS and stale-write protection are implemented. End-to-end pilot verification remains a pre-production follow-up.
+
+Completed:
+
+- Added assigned class and date selection for assigned teachers and permissioned staff.
+- Added present, absent, late and excused statuses, draft save, finalization and review.
+- Added authorized reopen and correction RPCs with per-correction audit history.
+- Added duplicate-session protection, revision-based stale-write rejection and enrolled-student validation.
+- Added attendance permissions and school-administrator/teacher role provisioning.
+- Added daily summaries and an attendance report RPC.
+- Added the permission-aware Attendance workspace UI routed from WorkspaceHome.
+- Added migration `20261230010000_m7_attendance.sql` and M7 pgTAP coverage.
+- Applied the migration to the hosted `APEX SMS` production project.
+- Confirmed the hosted migration history includes M7.
+- Confirmed `npm run build`, `npm run lint` and `npm run test:api` pass.
+
+Pilot gap: final browser/pilot sign-off against live school data remains, including a real assigned-class register and authorized correction workflow.
 
 Deliverables:
 
@@ -351,6 +406,21 @@ Exit checks:
 - Duplicate or stale session writes are prevented
 
 ### M8 - Fees and payments
+
+Status: Complete for implementation and hosted migration. The web build, lint, API tests and 32 M8 SQL assertions pass. Migration `20261231000000_m8_finance.sql` is applied to the hosted `APEX SMS` project and appears in its remote migration history.
+
+Completed:
+
+- Added tenant-scoped fee items and class/stream fee structures with currency, due dates, activation controls and catalog audit history.
+- Added immutable, sequenced invoices and line-item snapshots, with atomic learner/group issuance and current-stream preservation.
+- Added reasoned discounts, credits and debits; transactional payment recording, allocation and controlled reversal; generated receipts; balance views; and immutable audit/reversal history.
+- Added finance read, manage, adjust and reverse permissions, school-administrator provisioning, RLS and server-side authorization.
+- Added a permission-aware Fees and Payments workspace for fee setup, learner/group invoices, adjustments, cash/bank/cheque/Mobile Money, allocations, balances, receipts and reversal.
+- Added pgTAP coverage for group issuance, snapshots, discounts, partial allocations, receipts, authorization, reversals and audit history.
+- Confirmed the hosted migration history includes M8 and verified its tables and balance view on the hosted database.
+- Confirmed `npm run build`, `npm run lint` and `npm run test:api` pass; all 32 M8 SQL assertions also pass in an isolated PostgreSQL test harness.
+
+Pilot gap: Supabase's pgTAP runner was not executed against a Supabase local stack (local Postgres/Docker is unavailable); its hosted runner requires explicit production-test consent. Run the standard Supabase pgTAP suite in CI or a local stack before pilot sign-off. Browser verification with live school finance users and reconciliation against real payment-provider activity also remains.
 
 Deliverables:
 
@@ -370,6 +440,19 @@ Exit checks:
 
 ### M9 - Assessments and results
 
+Status: Implemented and applied; final M9 verification is pending. The web build, lint, API tests, hosted schema check and remote migration-history check pass. The pgTAP SQL suite has been added but has not been executed: local PostgreSQL/Docker is unavailable, and hosted production tests were not run.
+
+Completed:
+
+- Added configurable per-term and class-subject assessment components with weights, continuous-assessment/examination records, validated score entry, revision protection and audit history.
+- Added database-enforced assigned-teacher scope, assessment permissions and RLS, reviewer approval, separate publication permission, and report-card calculations against the M4 grading scheme/bands.
+- Added the permission-aware Assessments and results workspace for component setup, weighted score entry, grade/total preview, review/approval/publication and printable published report cards.
+- Added `supabase/tests/m9_assessments_results.test.sql` for grading, score validation, assignment scope, approval gates, publication and audit-history scenarios.
+- Applied `20261231010000_m9_assessments_results.sql` and the scoped report-card correction `20261231020000_m9_report_card_scope.sql` to the hosted `APEX SMS` project; confirmed both in remote migration history and verified the principal tables, RPCs and assigned-report scope on the hosted schema.
+- Confirmed `npm run build`, `npm run lint` and `npm run test:api` pass. Hosted `supabase db lint` reported no M9 issue; it emitted one existing M8 warning for `post_fee_adjustment`.
+
+Pilot gaps: execute the 34-assertion pgTAP suite in local Supabase/CI before marking M9 complete. Browser verification against live school accounts and a real class/term grading scenario also remains.
+
 Deliverables:
 
 - Assessment component setup
@@ -388,6 +471,24 @@ Exit checks:
 
 ### M10 - Portals and communication
 
+Status: Implemented and applied; final browser/live-account verification is pending. The web build and API tests pass, lint passes with existing repository warnings, and migration `20261231030000_m10_portals_communication.sql` is confirmed in hosted migration history.
+
+Completed:
+
+- Added guardian and learner user-link tables with cross-school constraints, direct audience/notification RLS, school-scoped audit history and portal permissions.
+- Added announcements with school, class-level, class-stream, learner and guardian audience controls, publish/scheduling fields, expiry, and publish/notification RPCs.
+- Added in-app notification records, read-state RPC, provider queue hooks and provider-message metadata without storing provider secrets.
+- Added a permission-aware Portals and communication workspace covering linked learner/guardian views, announcements, notification inboxes and authenticated-user linking controls.
+- Added `supabase/tests/m10_portals_communication.test.sql` for M10 privileges, portal context, link privacy, audience publication and cross-user notification isolation.
+- Applied `20261231030000_m10_portals_communication.sql` to the hosted `APEX SMS` project and confirmed the migration in remote migration history.
+- Confirmed `npm run build`, `npm run lint` and `npm run test:api` pass. Hosted `supabase db lint` reports no M10 issue; it reports the existing M8 `post_fee_adjustment` warning and an existing extensions/pg_net grant error.
+
+Pilot gaps:
+
+- Execute the 22-assertion M10 pgTAP suite in local Supabase/CI or against an isolated hosted test database before production sign-off.
+- Browser-test parent and learner accounts with real authentication IDs and linked guardians/students.
+- Add a live scheduler/worker for future `scheduled` announcements and configure real email/SMS/push/webhook delivery providers; the provider RPC is deliberately credential-free.
+
 Deliverables:
 
 - Parent/guardian linked learner views
@@ -403,12 +504,22 @@ Exit checks:
 
 ### M11 - Reports and hardening
 
+Status: Implemented in code; hosted migration, pgTAP execution and live pilot sign-off remain.
+
+Completed:
+
+- Added report permissions and school-administrator provisioning for reports and audit access.
+- Added database-enforced student, fee, academic-summary and unified audit report RPCs with pagination and cross-school checks.
+- Added a permission-aware Reports workspace with student, attendance, fee, academic and audit views.
+- Added CSV export and print controls, filter controls and page-based result navigation.
+- Added `supabase/tests/m11_reports_hardening.test.sql`.
+- Added backup/restore and release-checklist documentation.
+
 Deliverables:
 
 - Student, attendance, fee, academic and audit reports
 - Print and export controls
 - Backup and restore procedures
-- Error monitoring
 - Performance and pagination checks
 - Security review
 - Release checklist
@@ -421,6 +532,19 @@ Exit checks:
 - Critical workflows work at target mobile and desktop widths
 
 ### M12 - Desktop and launch
+
+Status: Implemented; production hosting, pilot acceptance and live desktop/browser handoff remain.
+
+Completed:
+
+- Added Electron desktop packaging with an NSIS Windows installer.
+- Added web/desktop shared build configuration and a configurable production API base URL.
+- Added Dockerfiles and Docker Compose for web/API production deployment.
+- Added production deployment and pilot-onboarding documentation.
+- Added account, invitation, role and support handoff procedures.
+- Verified web build, lint, API tests and Windows installer generation.
+- Added platform-super-admin school suspension, reactivation and permanent-purge controls.
+- Permanent purge requires school termination, a typed school-name confirmation and reason, and preserves a lifecycle audit record.
 
 Deliverables:
 

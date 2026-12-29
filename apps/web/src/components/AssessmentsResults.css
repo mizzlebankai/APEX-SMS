@@ -1,0 +1,242 @@
+.assessments-results {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.assessments-heading,
+.assessment-card-heading,
+.report-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.assessments-heading > div,
+.assessment-card-heading > div {
+  min-width: 0;
+}
+
+.assessments-heading h2,
+.assessment-card-heading h3,
+.report-card-heading h2 {
+  margin: 0;
+}
+
+.assessments-heading p,
+.assessment-helper,
+.report-card-heading p {
+  color: var(--sms-muted);
+}
+
+.assessments-heading > .ui-field {
+  min-width: min(100%, 17rem);
+}
+
+.assessment-filters,
+.assessment-inline-form,
+.assessment-create-form,
+.assessment-report-form,
+.assessment-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.assessment-filters > .ui-field {
+  flex: 1 1 12rem;
+}
+
+.assessment-section-tabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--sms-border);
+}
+
+.assessment-section-tabs button {
+  padding: 0.8rem 1rem;
+  color: var(--sms-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.assessment-section-tabs button.is-active {
+  color: var(--sms-text);
+  border-color: var(--sms-blue);
+  font-weight: 700;
+}
+
+.assessment-workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.assessment-setup-card,
+.assessment-entry-card,
+.assessment-report-tools,
+.assessment-history-card {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.assessment-entry-card {
+  grid-column: 1 / -1;
+}
+
+.assessment-card-heading {
+  align-items: center;
+}
+
+.assessment-card-heading .eyebrow,
+.report-card-heading .eyebrow {
+  margin: 0 0 0.35rem;
+}
+
+.assessment-helper {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.assessment-inline-form > .ui-field,
+.assessment-create-form > .ui-field {
+  flex: 1 1 10rem;
+}
+
+.assessment-inline-form > .ui-button,
+.assessment-create-form > .ui-button {
+  flex: 0 0 auto;
+}
+
+.assessment-weight-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 11rem;
+}
+
+.assessment-weight-field .ui-field {
+  max-width: 8rem;
+}
+
+.assessment-weight-field .ui-field-label,
+.assessment-actions .ui-field-label {
+  font-size: 0.75rem;
+}
+
+.assessment-entry-card .ui-table td small,
+.assessment-entry-card .ui-table td strong {
+  display: block;
+}
+
+.assessment-actions {
+  align-items: center;
+}
+
+.assessment-actions > .ui-field {
+  flex: 1 1 16rem;
+}
+
+.assessment-actions > small {
+  flex-basis: 100%;
+  color: var(--sms-muted);
+}
+
+.assessment-report-tools,
+.assessment-history-card {
+  min-height: 14rem;
+}
+
+.assessment-report-form > .ui-field {
+  flex: 1 1 20rem;
+}
+
+.report-card-preview {
+  display: grid;
+  gap: 1rem;
+  padding: 2rem;
+  color: var(--sms-text);
+  background: var(--sms-surface);
+  border: 1px solid var(--sms-border);
+  border-radius: 1rem;
+}
+
+.report-card-learner {
+  display: grid;
+  gap: 0.25rem;
+  text-align: right;
+}
+
+.report-card-learner span {
+  color: var(--sms-muted);
+}
+
+.report-card-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.assessment-live-calculation {
+  min-height: 1rem;
+  color: var(--sms-muted);
+  font-size: 0.8rem;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .report-card-preview,
+  .report-card-preview * {
+    visibility: visible !important;
+  }
+
+  .report-card-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    box-shadow: none !important;
+  }
+
+  .report-card-actions,
+  .report-card-actions * {
+    display: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .assessment-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assessment-entry-card {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .assessments-heading,
+  .report-card-heading {
+    flex-direction: column;
+  }
+
+  .assessments-heading > .ui-field {
+    width: 100%;
+  }
+
+  .report-card-learner {
+    text-align: left;
+  }
+
+  .report-card-preview {
+    padding: 1rem;
+  }
+}

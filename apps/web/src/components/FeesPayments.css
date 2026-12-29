@@ -1,0 +1,151 @@
+.fees-payments {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.finance-heading,
+.finance-section-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.finance-heading h2,
+.finance-section-heading h3 {
+  margin: 0;
+  color: var(--sms-navy);
+}
+
+.finance-heading p,
+.finance-section-heading p {
+  margin: 0.3rem 0 0;
+  color: var(--sms-muted);
+  font-size: 0.84rem;
+}
+
+.finance-heading > .ui-field {
+  min-width: min(100%, 18rem);
+}
+
+.finance-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.finance-panel {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.finance-panel--wide {
+  grid-column: 1 / -1;
+}
+
+.finance-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.8rem;
+}
+
+.finance-form > .finance-form-actions,
+.finance-choice-list {
+  grid-column: 1 / -1;
+}
+
+.finance-form-actions,
+.finance-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.finance-form-actions {
+  justify-content: flex-start;
+}
+
+.finance-choice-list {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 14rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--sms-border);
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-surface-container);
+}
+
+.finance-choice-list legend {
+  padding: 0 0.3rem;
+  color: var(--sms-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.finance-choice-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--sms-text);
+  font-size: 0.84rem;
+}
+
+.finance-choice-list input {
+  accent-color: var(--sms-blue);
+}
+
+.finance-choice-list p {
+  margin: 0;
+  color: var(--sms-muted);
+  font-size: 0.84rem;
+}
+
+.finance-reversal-form {
+  display: grid;
+  min-width: 12rem;
+  gap: 0.5rem;
+}
+
+.finance-reversal-form .ui-field {
+  min-width: 12rem;
+}
+
+.finance-reversal-form .ui-button {
+  justify-self: start;
+}
+
+@media (max-width: 58rem) {
+  .finance-panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .finance-panel--wide {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 42rem) {
+  .finance-heading,
+  .finance-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .finance-heading > .ui-field,
+  .finance-form {
+    width: 100%;
+  }
+
+  .finance-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

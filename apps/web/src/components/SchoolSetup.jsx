@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabaseClient } from '../lib/supabase.js'
+import { apiUrl } from '../lib/api.js'
 import {
   Badge,
   Button,
@@ -9,6 +10,7 @@ import {
   LoadingState,
   SelectField,
   Tabs,
+  Dialog,
 } from './ui.jsx'
 import './SchoolSetup.css'
 
@@ -29,7 +31,7 @@ function getSupabaseError(error, action) {
 }
 
 async function requestApi(path, accessToken, body, method = 'POST') {
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers: {
       authorization: `Bearer ${accessToken}`,
@@ -69,6 +71,10 @@ function SchoolSetup({
   const [provisionedElsewhere, setProvisionedElsewhere] = useState(null)
   const [reloadDetails, setReloadDetails] = useState(0)
   const [selectedTab, setSelectedTab] = useState(initialView)
+  const [lifecycleDialog, setLifecycleDialog] = useState(null)
+  const [lifecycleReason, setLifecycleReason] = useState('')
+  const [confirmationName, setConfirmationName] = useState('')
+  const [isLifecycleSaving, setIsLifecycleSaving] = useState(false)
   const schoolIdsKey = authorizedSchoolIds.join('|')
   const manageableIds = useMemo(
     () => schoolIdsKey ? schoolIdsKey.split('|') : [],
@@ -96,7 +102,7 @@ function SchoolSetup({
 
       const { data, error } = await supabaseClient
         .from('schools')
-        .select('id, name, slug, address, region, contact_email, contact_phone, website_url, logo_url')
+        .select('id, name, slug, status, address, region, contact_email, contact_phone, website_url, logo_url')
         .in('id', manageableIds)
         .order('name')
 
@@ -144,7 +150,7 @@ function SchoolSetup({
     ] = await Promise.all([
       supabaseClient
         .from('schools')
-        .select('id, name, slug, address, region, contact_email, contact_phone, website_url, logo_url')
+        .select('id, name, slug, status, address, region, contact_email, contact_phone, website_url, logo_url')
         .eq('id', selectedSchoolId)
         .single(),
       supabaseClient
@@ -322,6 +328,63 @@ function SchoolSetup({
     setNotice('School profile saved.')
   }, [])
 
+  function openLifecycleDialog(action) {
+    setLifecycleReason('')
+    setConfirmationName('')
+    setLifecycleDialog(action)
+  }
+
+  async function submitLifecycleAction() {
+    if (!selectedSchoolId || !lifecycleDialog) return
+    setLoadError('')
+    setNotice('')
+    setIsLifecycleSaving(true)
+    try {
+      let path
+      let method = 'POST'
+      let body = { reason: lifecycleReason }
+      if (lifecycleDialog === 'suspend') {
+        path = `/api/platform/schools/${selectedSchoolId}/suspend`
+      } else if (lifecycleDialog === 'reactivate') {
+        path = `/api/platform/schools/${selectedSchoolId}/reactivate`
+      } else {
+        path = `/api/platform/schools/${selectedSchoolId}`
+        method = 'DELETE'
+        body = { confirmationName, reason: lifecycleReason }
+      }
+      const result = await requestApi(path, accessToken, body, method)
+      setLifecycleDialog(null)
+      setLifecycleReason('')
+      setConfirmationName('')
+      if (lifecycleDialog === 'purge') {
+        setSchools((current) => current.filter((school) => school.id !== selectedSchoolId))
+        setSelectedSchoolId('')
+        setSchoolData(emptySchoolData)
+        setNotice('School and its tenant data were permanently deleted.')
+      } else {
+        const nextStatus = result.status
+        setSchoolData((current) => ({
+          ...current,
+          school: current.school ? { ...current.school, status: nextStatus } : null,
+        }))
+        setSchools((current) =>
+          current.map((school) =>
+            school.id === selectedSchoolId ? { ...school, status: nextStatus } : school,
+          ),
+        )
+        setNotice(
+          nextStatus === 'terminated'
+            ? 'School was suspended and all active member access was terminated.'
+            : 'School was reactivated. School member access must be restored separately.',
+        )
+      }
+    } catch (requestError) {
+      setLoadError(requestError.message)
+    } finally {
+      setIsLifecycleSaving(false)
+    }
+  }
+
   const selectedSchool = schools.find((school) => school.id === selectedSchoolId)
   const tabs = [
       {
@@ -456,7 +519,26 @@ function SchoolSetup({
                   <h2>{schoolData.school.name}</h2>
                   <p>{schoolData.school.slug}</p>
                 </div>
-                <Badge tone="success">School management access</Badge>
+                <div className="setup-school-heading-actions">
+                  <Badge tone={schoolData.school.status === 'active' ? 'success' : 'danger'}>
+                    {schoolData.school.status === 'terminated' ? 'Terminated' : 'Active'}
+                  </Badge>
+                  {isPlatformAdmin && schoolData.school.status === 'active' && (
+                    <Button variant="danger" onClick={() => openLifecycleDialog('suspend')}>
+                      Suspend school
+                    </Button>
+                  )}
+                  {isPlatformAdmin && schoolData.school.status === 'terminated' && (
+                    <>
+                      <Button variant="secondary" onClick={() => openLifecycleDialog('reactivate')}>
+                        Reactivate
+                      </Button>
+                      <Button variant="danger" onClick={() => openLifecycleDialog('purge')}>
+                        Permanently delete
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
               <SchoolSetupChecklist
                 schoolData={schoolData}
@@ -476,6 +558,70 @@ function SchoolSetup({
       {selectedSchool && !schoolData.school && !isLoadingDetails && !loadError && (
         <Feedback tone="warning">The selected school could not be loaded.</Feedback>
       )}
+
+      <Dialog
+        open={Boolean(lifecycleDialog)}
+        onOpenChange={(open) => {
+          if (!open) setLifecycleDialog(null)
+        }}
+        title={
+          lifecycleDialog === 'purge'
+            ? 'Permanently delete school'
+            : lifecycleDialog === 'reactivate'
+              ? 'Reactivate school'
+              : 'Suspend school'
+        }
+        description={
+          lifecycleDialog === 'purge'
+            ? 'This permanently removes all tenant school data. A lifecycle audit record is retained. Export required records first.'
+            : lifecycleDialog === 'reactivate'
+              ? 'Restore school availability. Member access remains subject to individual member status.'
+              : 'Block all active member access and mark the school as terminated.'
+        }
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setLifecycleDialog(null)} disabled={isLifecycleSaving}>
+              Cancel
+            </Button>
+            <Button
+              variant={lifecycleDialog === 'purge' ? 'danger' : 'primary'}
+              busy={isLifecycleSaving}
+              disabled={
+                lifecycleReason.trim().length < 1
+                || (lifecycleDialog === 'purge'
+                  && confirmationName !== schoolData.school?.name)
+              }
+              onClick={submitLifecycleAction}
+            >
+              {lifecycleDialog === 'purge'
+                ? 'Delete permanently'
+                : lifecycleDialog === 'reactivate'
+                  ? 'Reactivate'
+                  : 'Suspend'}
+            </Button>
+          </>
+        }
+      >
+        <Field
+          id="school-lifecycle-reason"
+          label="Reason"
+          value={lifecycleReason}
+          onChange={(event) => setLifecycleReason(event.target.value)}
+          maxLength={2000}
+          required
+          disabled={isLifecycleSaving}
+        />
+        {lifecycleDialog === 'purge' && (
+          <Field
+            id="school-purge-confirmation"
+            label={`Type "${schoolData.school?.name || ''}" to confirm`}
+            value={confirmationName}
+            onChange={(event) => setConfirmationName(event.target.value)}
+            required
+            disabled={isLifecycleSaving}
+          />
+        )}
+      </Dialog>
     </section>
   )
 }

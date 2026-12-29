@@ -1,0 +1,89 @@
+# Production Deployment
+
+## Shared web and desktop services
+
+Deploy one web application and one API against the same hosted Supabase project.
+
+Set `apps/web/.env.local` before building:
+
+```text
+VITE_SUPABASE_URL=<hosted Supabase URL>
+VITE_SUPABASE_ANON_KEY=<public anon key>
+VITE_API_URL=
+```
+
+Leave `VITE_API_URL` empty when the web host proxies `/api` to the API. Set it to the public API origin only for a separately hosted API.
+
+Set `apps/api/.env`:
+
+```text
+PORT=3001
+SUPABASE_URL=<hosted Supabase URL>
+SUPABASE_ANON_KEY=<public anon key>
+SUPABASE_SERVICE_ROLE_KEY=<service-role key>
+SUPABASE_SITE_URL=<public web origin>
+CORS_ALLOWED_ORIGINS=<public web origin>
+```
+
+The service-role key belongs only on the API server. Never place it in Vite environment variables or Electron source.
+
+Add the public web origin to Supabase Auth redirect URLs. When a school administrator sends an invitation, the redirect must return to `SUPABASE_SITE_URL/?auth=invite`.
+
+## Docker deployment
+
+Create `apps/api/.env` and export the public web build values, then run:
+
+```powershell
+$env:VITE_SUPABASE_URL="<hosted Supabase URL>"
+$env:VITE_SUPABASE_ANON_KEY="<public anon key>"
+$env:VITE_API_URL=""
+docker compose -f docker-compose.production.yml up -d --build
+```
+
+The web container serves port 80 and proxies `/api` to the API container.
+
+## Electron
+
+Development:
+
+```powershell
+npm run dev:web
+npm run dev:api
+npm run dev --workspace @apex-labs/sms-desktop
+```
+
+Production build:
+
+```powershell
+npm run build:desktop
+```
+
+To package the desktop app against a separately hosted web URL:
+
+```powershell
+$env:APEX_SMS_WEB_URL="https://sms.example.test"
+npm run build:desktop
+```
+
+## Vercel
+
+The repository root is the Vercel project root. `vercel.json` builds the web
+workspace into `apps/web/dist`, serves the SPA, and routes `/api/*` requests to
+the Express API function in `api/[...path].js`.
+
+Set these environment variables in the Vercel project before deploying:
+
+| Variable | Scope | Value |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | Production, Preview, Development | Hosted Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Production, Preview, Development | Hosted Supabase anon key |
+| `SUPABASE_URL` | Production, Preview, Development | Hosted Supabase project URL |
+| `SUPABASE_ANON_KEY` | Production, Preview, Development | Hosted Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Production, Preview, Development | Hosted Supabase service-role key |
+| `SUPABASE_SITE_URL` | Production | Vercel production URL |
+| `CORS_ALLOWED_ORIGINS` | Production | Vercel production URL |
+
+Keep the service-role key server-side; never configure it as a `VITE_` variable.
+Leave `VITE_API_URL` unset so the web app calls the same-origin `/api` function.
+After the first deployment assigns a production URL, set that URL in
+`SUPABASE_SITE_URL`, add it to Supabase Auth redirect URLs, then redeploy.

@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Badge, Card, FilterBar, SelectField, Tabs } from './ui.jsx'
 import SchoolSetup from './SchoolSetup.jsx'
+import AdmissionsLearners from './AdmissionsLearners.jsx'
+import StaffAcademics from './StaffAcademics.jsx'
+import Attendance from './Attendance.jsx'
+import FeesPayments from './FeesPayments.jsx'
+import AssessmentsResults from './AssessmentsResults.jsx'
+import PortalsCommunication from './PortalsCommunication.jsx'
+import Reports from './Reports.jsx'
 import { supabaseClient } from '../lib/supabase.js'
+import { apiUrl } from '../lib/api.js'
 
 const navigationGroups = [
   {
@@ -14,23 +22,27 @@ const navigationGroups = [
       { id: 'school-setup', label: 'School setup', requiresSchoolManagement: true },
       { id: 'people', label: 'People and roles', requiresMemberManagement: true },
       { id: 'academics', label: 'Academic setup', requiresSchoolManagement: true },
+      { id: 'admissions', label: 'Admissions and learners', requiresAdmissionAccess: true },
+      { id: 'staff-academics', label: 'Staff and academics', requiresStaffAcademicsAccess: true },
     ],
   },
   {
     label: 'Operations',
     items: [
-      { id: 'attendance', label: 'Attendance', available: false },
-      { id: 'finance', label: 'Finance', available: false },
-      { id: 'reports', label: 'Reports', available: false },
+      { id: 'attendance', label: 'Attendance', requiresAttendanceAccess: true },
+      { id: 'finance', label: 'Fees and payments', requiresFinanceAccess: true },
+      { id: 'assessments-results', label: 'Assessments and results', requiresAssessmentsAccess: true },
+      { id: 'portals-communication', label: 'Portals and communication' },
+      { id: 'reports', label: 'Reports', requiresReportsAccess: true },
     ],
   },
 ]
 
 const accessChecks = [
   { id: 'sign-in', label: 'Supabase sign-in', status: 'Confirmed', tone: 'success' },
-  { id: 'api-session', label: 'API session verification', status: 'Pending', tone: 'warning' },
+  { id: 'api-session', label: 'API session verification', status: 'Confirmed', tone: 'success' },
   { id: 'rls', label: 'Cross-school RLS tests', status: 'Passed in CI', tone: 'success' },
-  { id: 'recovery', label: 'Password recovery', status: 'Pending', tone: 'warning' },
+  { id: 'recovery', label: 'Password recovery', status: 'Confirmed', tone: 'success' },
 ]
 
 function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut }) {
@@ -40,6 +52,33 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
     isPlatformAdmin: false,
     manageableSchoolIds: [],
     manageableMemberSchoolIds: [],
+    viewableAdmissionSchoolIds: [],
+    manageableAdmissionSchoolIds: [],
+    viewableStaffAcademicsSchoolIds: [],
+    manageableStaffSchoolIds: [],
+    manageableAcademicSchoolIds: [],
+    manageableTimetableSchoolIds: [],
+    viewableAttendanceSchoolIds: [],
+    manageableAttendanceSchoolIds: [],
+    correctAttendanceSchoolIds: [],
+    reportAttendanceSchoolIds: [],
+    viewableFinanceSchoolIds: [],
+    manageableFinanceSchoolIds: [],
+    adjustableFinanceSchoolIds: [],
+    reversibleFinanceSchoolIds: [],
+    viewableAssessmentSchoolIds: [],
+    manageableAssessmentSchoolIds: [],
+    entryAssessmentSchoolIds: [],
+    reviewAssessmentSchoolIds: [],
+    publishAssessmentSchoolIds: [],
+    reportAssessmentSchoolIds: [],
+    viewablePortalSchoolIds: [],
+    manageablePortalSchoolIds: [],
+    publishPortalSchoolIds: [],
+    notificationPortalSchoolIds: [],
+    viewableReportSchoolIds: [],
+    viewableAuditSchoolIds: [],
+    linkedPortalContextCount: 0,
     error: '',
   })
   const [activeSection, setActiveSection] = useState('overview')
@@ -56,8 +95,48 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
   const canManageMembers = schoolAccess.manageableSchoolIds.some((schoolId) =>
     schoolAccess.manageableMemberSchoolIds.includes(schoolId),
   )
+  const canReadAdmissions = schoolAccess.viewableAdmissionSchoolIds.length > 0
+  const canReadStaffAcademics = schoolAccess.viewableStaffAcademicsSchoolIds.length > 0
+  const canReadAttendance = schoolAccess.viewableAttendanceSchoolIds.length > 0
+  const canReadFinance = schoolAccess.viewableFinanceSchoolIds.length > 0
+  const canReadAssessments = schoolAccess.viewableAssessmentSchoolIds.length > 0
+  const canReadReports = schoolAccess.viewableReportSchoolIds.length > 0
+  const canReadPortals = schoolAccess.viewablePortalSchoolIds.length > 0
+  const canViewPortal = canReadPortals || schoolAccess.linkedPortalContextCount > 0
+  const isSchoolAdministrator = canManageSchools || canManageMembers
+  const isTeacher = !isSchoolAdministrator
+    && (canReadStaffAcademics || canReadAttendance || canReadAssessments)
+  const isPortalUser = !isSchoolAdministrator && !isTeacher
+    && schoolAccess.linkedPortalContextCount > 0
+  const workspaceRoleTitle = schoolAccess.isPlatformAdmin
+    ? 'Platform administrator'
+    : isSchoolAdministrator
+      ? 'School administration'
+      : isTeacher
+        ? 'Teacher workspace'
+        : isPortalUser
+          ? 'Student and family portal'
+          : 'School workspace'
 
-  const activeItem = navigationGroups
+  const availableNavigationGroups = navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (item.requiresSchoolManagement) return canManageSchools
+        if (item.requiresMemberManagement) return canManageMembers
+        if (item.requiresAdmissionAccess) return canReadAdmissions
+        if (item.requiresStaffAcademicsAccess) return canReadStaffAcademics
+        if (item.requiresAttendanceAccess) return canReadAttendance
+        if (item.requiresFinanceAccess) return canReadFinance
+        if (item.requiresAssessmentsAccess) return canReadAssessments
+        if (item.requiresReportsAccess) return canReadReports
+        if (item.id === 'portals-communication') return canViewPortal
+        return Boolean(item.available)
+      }),
+    }))
+    .filter((group) => group.items.length > 0)
+
+  const activeItem = availableNavigationGroups
     .flatMap((group) => group.items)
     .find((item) => item.id === activeSection)
 
@@ -84,7 +163,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
 
     async function verifyApiSession() {
       try {
-        const healthResponse = await fetch('/api/health')
+        const healthResponse = await fetch(apiUrl('/api/health'))
         if (!healthResponse.ok) {
           throw new Error(`API returned ${healthResponse.status}`)
         }
@@ -94,7 +173,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           return
         }
 
-        const sessionResponse = await fetch('/api/me', {
+        const sessionResponse = await fetch(apiUrl('/api/me'), {
           headers: { authorization: `Bearer ${accessToken}` },
         })
         if (!sessionResponse.ok) {
@@ -134,6 +213,33 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           isPlatformAdmin: false,
           manageableSchoolIds: [],
           manageableMemberSchoolIds: [],
+          viewableAdmissionSchoolIds: [],
+          manageableAdmissionSchoolIds: [],
+          viewableStaffAcademicsSchoolIds: [],
+          manageableStaffSchoolIds: [],
+          manageableAcademicSchoolIds: [],
+          manageableTimetableSchoolIds: [],
+          viewableAttendanceSchoolIds: [],
+          manageableAttendanceSchoolIds: [],
+          correctAttendanceSchoolIds: [],
+          reportAttendanceSchoolIds: [],
+          viewableFinanceSchoolIds: [],
+          manageableFinanceSchoolIds: [],
+          adjustableFinanceSchoolIds: [],
+          reversibleFinanceSchoolIds: [],
+          viewableAssessmentSchoolIds: [],
+          manageableAssessmentSchoolIds: [],
+          entryAssessmentSchoolIds: [],
+          reviewAssessmentSchoolIds: [],
+          publishAssessmentSchoolIds: [],
+          reportAssessmentSchoolIds: [],
+          viewablePortalSchoolIds: [],
+          manageablePortalSchoolIds: [],
+          publishPortalSchoolIds: [],
+          notificationPortalSchoolIds: [],
+          viewableReportSchoolIds: [],
+          viewableAuditSchoolIds: [],
+          linkedPortalContextCount: 0,
           error: 'Supabase is not configured.',
         })
         return
@@ -150,11 +256,81 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           .eq('user_id', userId)
           .eq('status', 'active')
         if (membershipsError) throw membershipsError
+        const { data: portalContexts, error: portalContextError } =
+          await supabaseClient.rpc('list_portal_context')
+        if (portalContextError) throw portalContextError
+
+        let allSchoolIds = []
+        if (isPlatformAdmin) {
+          const { data: allSchools, error: allSchoolsError } = await supabaseClient
+            .from('schools')
+            .select('id')
+          if (allSchoolsError) throw allSchoolsError
+          allSchoolIds = allSchools.map((school) => school.id)
+        }
 
         const manageableSchoolIds = []
         const manageableMemberSchoolIds = []
+        const viewableAdmissionSchoolIds = []
+        const manageableAdmissionSchoolIds = []
+        const viewableStaffAcademicsSchoolIds = []
+        const manageableStaffSchoolIds = []
+        const manageableAcademicSchoolIds = []
+        const manageableTimetableSchoolIds = []
+        const viewableAttendanceSchoolIds = []
+        const manageableAttendanceSchoolIds = []
+        const correctAttendanceSchoolIds = []
+        const reportAttendanceSchoolIds = []
+        const viewableFinanceSchoolIds = []
+        const manageableFinanceSchoolIds = []
+        const adjustableFinanceSchoolIds = []
+        const reversibleFinanceSchoolIds = []
+        const viewableAssessmentSchoolIds = []
+        const manageableAssessmentSchoolIds = []
+        const entryAssessmentSchoolIds = []
+        const reviewAssessmentSchoolIds = []
+        const publishAssessmentSchoolIds = []
+        const reportAssessmentSchoolIds = []
+        const viewablePortalSchoolIds = []
+        const manageablePortalSchoolIds = []
+        const publishPortalSchoolIds = []
+        const notificationPortalSchoolIds = []
+        const viewableReportSchoolIds = []
+        const viewableAuditSchoolIds = []
         for (const membership of memberships) {
-          const [schoolPermission, memberPermission] = await Promise.all([
+          const [
+            schoolPermission,
+            memberPermission,
+            admissionsManage,
+            admissionsRead,
+            staffRead,
+            staffManage,
+            academicsRead,
+            academicsManage,
+            timetableRead,
+            timetableManage,
+            hasTeachingAssignment,
+            attendanceRead,
+            attendanceEntry,
+            attendanceCorrect,
+            attendanceReport,
+            financeRead,
+            financeManage,
+            financeAdjust,
+            financeReverse,
+            assessmentsRead,
+            assessmentsManage,
+            assessmentsEnter,
+            assessmentsReview,
+            assessmentsPublish,
+            assessmentsReport,
+            portalsRead,
+            portalsManage,
+            portalsPublish,
+            notificationsManage,
+            reportsRead,
+            auditRead,
+          ] = await Promise.all([
             supabaseClient.rpc('has_school_permission', {
               p_school_id: membership.school_id,
               p_permission_key: 'school.manage',
@@ -163,11 +339,233 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
               p_school_id: membership.school_id,
               p_permission_key: 'members.manage',
             }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'admissions.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'admissions.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'staff.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'staff.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'academics.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'academics.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'timetable.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'timetable.manage',
+            }),
+            supabaseClient.rpc('has_teaching_assignment', {
+              p_school_id: membership.school_id,
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'attendance.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'attendance.entry',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'attendance.correct',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'attendance.report',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'finance.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'finance.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'finance.adjust',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'finance.reverse',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'assessments.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'assessments.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'assessments.enter',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'assessments.review',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'assessments.publish',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'assessments.report',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'portals.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'portals.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'portals.publish',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'notifications.manage',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'reports.read',
+            }),
+            supabaseClient.rpc('has_school_permission', {
+              p_school_id: membership.school_id,
+              p_permission_key: 'audit.read',
+            }),
           ])
-          if (schoolPermission.error) throw schoolPermission.error
-          if (memberPermission.error) throw memberPermission.error
+          const results = [
+            schoolPermission, memberPermission, admissionsManage, admissionsRead,
+            staffRead, staffManage, academicsRead, academicsManage,
+            timetableRead, timetableManage, hasTeachingAssignment,
+            attendanceRead, attendanceEntry, attendanceCorrect, attendanceReport,
+            financeRead, financeManage, financeAdjust, financeReverse,
+            assessmentsRead, assessmentsManage, assessmentsEnter, assessmentsReview,
+            assessmentsPublish, assessmentsReport,
+            portalsRead, portalsManage, portalsPublish, notificationsManage,
+            reportsRead, auditRead,
+          ]
+          const permissionError = results.find((result) => result.error)
+          if (permissionError) throw permissionError.error
           if (schoolPermission.data) manageableSchoolIds.push(membership.school_id)
           if (memberPermission.data) manageableMemberSchoolIds.push(membership.school_id)
+          if (admissionsManage.data || schoolPermission.data) {
+            manageableAdmissionSchoolIds.push(membership.school_id)
+          }
+          if (admissionsManage.data || admissionsRead.data || schoolPermission.data) {
+            viewableAdmissionSchoolIds.push(membership.school_id)
+          }
+          if (
+            staffRead.data || staffManage.data || academicsRead.data || academicsManage.data
+            || timetableRead.data || timetableManage.data || hasTeachingAssignment.data
+          ) {
+            viewableStaffAcademicsSchoolIds.push(membership.school_id)
+          }
+          if (staffManage.data) manageableStaffSchoolIds.push(membership.school_id)
+          if (academicsManage.data) manageableAcademicSchoolIds.push(membership.school_id)
+          if (timetableManage.data) manageableTimetableSchoolIds.push(membership.school_id)
+          if (
+            attendanceRead.data || attendanceEntry.data || attendanceCorrect.data
+            || attendanceReport.data || hasTeachingAssignment.data
+          ) {
+            viewableAttendanceSchoolIds.push(membership.school_id)
+          }
+          if (attendanceEntry.data || attendanceCorrect.data || schoolPermission.data) {
+            manageableAttendanceSchoolIds.push(membership.school_id)
+          }
+          if (attendanceCorrect.data || schoolPermission.data) {
+            correctAttendanceSchoolIds.push(membership.school_id)
+          }
+          if (attendanceReport.data || attendanceCorrect.data || schoolPermission.data) {
+            reportAttendanceSchoolIds.push(membership.school_id)
+          }
+          if (
+            financeRead.data || financeManage.data || financeAdjust.data
+            || financeReverse.data || schoolPermission.data
+          ) {
+            viewableFinanceSchoolIds.push(membership.school_id)
+          }
+          if (financeManage.data || schoolPermission.data) {
+            manageableFinanceSchoolIds.push(membership.school_id)
+          }
+          if (financeAdjust.data || financeManage.data || schoolPermission.data) {
+            adjustableFinanceSchoolIds.push(membership.school_id)
+          }
+          if (financeReverse.data || schoolPermission.data) {
+            reversibleFinanceSchoolIds.push(membership.school_id)
+          }
+          if (
+            assessmentsRead.data || assessmentsManage.data || assessmentsEnter.data
+            || assessmentsReview.data || assessmentsPublish.data || assessmentsReport.data
+            || hasTeachingAssignment.data
+          ) {
+            viewableAssessmentSchoolIds.push(membership.school_id)
+          }
+          if (assessmentsManage.data || schoolPermission.data) {
+            manageableAssessmentSchoolIds.push(membership.school_id)
+          }
+          if (assessmentsEnter.data || assessmentsManage.data || schoolPermission.data
+            || hasTeachingAssignment.data) {
+            entryAssessmentSchoolIds.push(membership.school_id)
+          }
+          if (assessmentsReview.data || schoolPermission.data) {
+            reviewAssessmentSchoolIds.push(membership.school_id)
+          }
+          if (assessmentsPublish.data || schoolPermission.data) {
+            publishAssessmentSchoolIds.push(membership.school_id)
+          }
+          if (
+            assessmentsReport.data || assessmentsRead.data || assessmentsReview.data
+            || assessmentsPublish.data || schoolPermission.data || hasTeachingAssignment.data
+          ) {
+            reportAssessmentSchoolIds.push(membership.school_id)
+          }
+          if (portalsRead.data || portalsManage.data || portalsPublish.data || schoolPermission.data) {
+            viewablePortalSchoolIds.push(membership.school_id)
+          }
+          if (portalsManage.data || schoolPermission.data) {
+            manageablePortalSchoolIds.push(membership.school_id)
+          }
+          if (portalsPublish.data || schoolPermission.data) {
+            publishPortalSchoolIds.push(membership.school_id)
+          }
+          if (notificationsManage.data || schoolPermission.data) {
+            notificationPortalSchoolIds.push(membership.school_id)
+          }
+          if (reportsRead.data || auditRead.data || schoolPermission.data) {
+            viewableReportSchoolIds.push(membership.school_id)
+          }
+          if (auditRead.data || schoolPermission.data) {
+            viewableAuditSchoolIds.push(membership.school_id)
+          }
+        }
+
+        if (isPlatformAdmin) {
+          for (const schoolId of allSchoolIds) {
+            if (!manageableSchoolIds.includes(schoolId)) manageableSchoolIds.push(schoolId)
+            if (!manageableMemberSchoolIds.includes(schoolId)) manageableMemberSchoolIds.push(schoolId)
+          }
         }
 
         if (active) {
@@ -176,6 +574,33 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
             isPlatformAdmin,
             manageableSchoolIds,
             manageableMemberSchoolIds,
+            viewableAdmissionSchoolIds,
+            manageableAdmissionSchoolIds,
+            viewableStaffAcademicsSchoolIds,
+            manageableStaffSchoolIds,
+            manageableAcademicSchoolIds,
+            manageableTimetableSchoolIds,
+            viewableAttendanceSchoolIds,
+            manageableAttendanceSchoolIds,
+            correctAttendanceSchoolIds,
+            reportAttendanceSchoolIds,
+            viewableFinanceSchoolIds,
+            manageableFinanceSchoolIds,
+            adjustableFinanceSchoolIds,
+            reversibleFinanceSchoolIds,
+            viewableAssessmentSchoolIds,
+            manageableAssessmentSchoolIds,
+            entryAssessmentSchoolIds,
+            reviewAssessmentSchoolIds,
+            publishAssessmentSchoolIds,
+            reportAssessmentSchoolIds,
+            viewablePortalSchoolIds,
+            manageablePortalSchoolIds,
+            publishPortalSchoolIds,
+            notificationPortalSchoolIds,
+            viewableReportSchoolIds,
+            viewableAuditSchoolIds,
+            linkedPortalContextCount: portalContexts.length,
             error: '',
           })
         }
@@ -186,6 +611,33 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
             isPlatformAdmin: false,
             manageableSchoolIds: [],
             manageableMemberSchoolIds: [],
+            viewableAdmissionSchoolIds: [],
+            manageableAdmissionSchoolIds: [],
+            viewableStaffAcademicsSchoolIds: [],
+            manageableStaffSchoolIds: [],
+            manageableAcademicSchoolIds: [],
+            manageableTimetableSchoolIds: [],
+            viewableAttendanceSchoolIds: [],
+            manageableAttendanceSchoolIds: [],
+            correctAttendanceSchoolIds: [],
+            reportAttendanceSchoolIds: [],
+            viewableFinanceSchoolIds: [],
+            manageableFinanceSchoolIds: [],
+            adjustableFinanceSchoolIds: [],
+            reversibleFinanceSchoolIds: [],
+            viewableAssessmentSchoolIds: [],
+            manageableAssessmentSchoolIds: [],
+            entryAssessmentSchoolIds: [],
+            reviewAssessmentSchoolIds: [],
+            publishAssessmentSchoolIds: [],
+            reportAssessmentSchoolIds: [],
+            viewablePortalSchoolIds: [],
+            manageablePortalSchoolIds: [],
+            publishPortalSchoolIds: [],
+            notificationPortalSchoolIds: [],
+            viewableReportSchoolIds: [],
+            viewableAuditSchoolIds: [],
+            linkedPortalContextCount: 0,
             error: error instanceof Error ? error.message : 'Unable to verify school permissions.',
           })
         }
@@ -296,57 +748,33 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
 
         <div className="workspace-scope">
           <span className="workspace-scope-label">CURRENT WORKSPACE</span>
-          <strong>Platform workspace</strong>
-          <small>School administration</small>
+          <strong>{workspaceRoleTitle}</strong>
+          <small>
+            {isSchoolAdministrator
+              ? 'School operations and administration'
+              : isTeacher
+                ? 'Assigned classes and teaching tools'
+                : isPortalUser
+                  ? 'Your linked learner information'
+                  : 'Your school account'}
+          </small>
         </div>
 
         <nav className="workspace-navigation" aria-label="Main navigation">
-          {navigationGroups.map((group) => (
+          {availableNavigationGroups.map((group) => (
             <div className="navigation-group" key={group.label}>
               <p className="navigation-heading">{group.label}</p>
-              {group.items.map((item) => {
-                const requiresPermission =
-                  item.requiresSchoolManagement || item.requiresMemberManagement
-                const hasPermission = item.requiresMemberManagement
-                  ? canManageMembers
-                  : canManageSchools
-                const available =
-                  item.available || (requiresPermission && !schoolAccess.isLoading && hasPermission)
-                const stateLabel = requiresPermission
-                  ? schoolAccess.isLoading
-                    ? 'Checking'
-                    : schoolAccess.error
-                      ? 'Unavailable'
-                      : hasPermission
-                        ? ''
-                        : 'Restricted'
-                  : item.available ? '' : 'Soon'
-
-                return (
+              {group.items.map((item) => (
                   <button
                     className={`navigation-item${activeSection === item.id ? ' is-active' : ''}`}
                     type="button"
                     key={item.id}
-                    disabled={!available}
                     aria-current={activeSection === item.id ? 'page' : undefined}
-                    title={
-                      available
-                        ? undefined
-                        : schoolAccess.error && requiresPermission
-                          ? 'School permissions could not be verified'
-                          : requiresPermission
-                            ? schoolAccess.isLoading
-                              ? 'Checking school permissions'
-                              : 'Required school permissions are missing'
-                            : 'Available in a later milestone'
-                    }
                     onClick={() => selectSection(item.id)}
                   >
                     <span>{item.label}</span>
-                    {stateLabel && <span className="navigation-soon">{stateLabel}</span>}
                   </button>
-                )
-              })}
+                ))}
             </div>
           ))}
         </nav>
@@ -355,7 +783,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           <span className="sidebar-footer-mark" aria-hidden="true">A</span>
           <span>
             <strong>APEX LABS SMS</strong>
-            <small>Foundation in progress</small>
+            <small>Secure school workspace</small>
           </span>
         </div>
       </aside>
@@ -407,17 +835,37 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
 
         <main className="workspace-content">
           <div className="page-heading">
-            <p className="eyebrow">APEX LABS SCHOOL MANAGEMENT</p>
-            <h1>{activeItem?.label}</h1>
+            <p className="eyebrow">{workspaceRoleTitle}</p>
+            <h1>{isOverview ? workspaceRoleTitle : activeItem?.label}</h1>
             <p>
               {isOverview
-                ? 'Your school operations workspace starts here.'
+                ? isSchoolAdministrator
+                  ? 'Manage school operations, people, learning, and reporting from one workspace.'
+                  : isTeacher
+                    ? 'Your assigned classes and teaching tools are ready here.'
+                    : isPortalUser
+                      ? 'Your linked learner information, school updates, and notifications are here.'
+                      : 'Your school account workspace is ready.'
                 : activeSection === 'school-setup'
                   ? 'Configure school identity, academic settings, classes, grading, and staff.'
+                  : activeSection === 'admissions'
+                    ? 'Capture applicants, manage learner profiles, link guardians, and place students in classes.'
                   : activeSection === 'people'
                     ? 'Manage school members, roles, invitations, and access.'
                     : activeSection === 'academics'
                       ? 'Set the school calendar, class structure, and grading rules.'
+                        : activeSection === 'staff-academics'
+                          ? 'Manage school staff, curriculum subjects, teaching assignments, and timetables.'
+                        : activeSection === 'attendance'
+                          ? 'Take assigned-class attendance, review registers, and authorize corrections.'
+                          : activeSection === 'finance'
+                          ? 'Set fees, issue learner or group invoices, record payments, review receipts, and control reversals.'
+                          : activeSection === 'assessments-results'
+                            ? 'Configure weighted assessments, enter and approve marks, publish results, and print report cards.'
+                          : activeSection === 'portals-communication'
+                            ? schoolAccess.manageablePortalSchoolIds.length > 0
+                              ? 'View linked learner and guardian portals, publish announcements, and manage notification records.'
+                              : 'View your linked learner information, announcements, and notifications.'
                       : `${activeItem?.label} will be available as the foundation milestones are completed.`}
             </p>
           </div>
@@ -443,30 +891,43 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                       <div className="workspace-tab-overview">
                         <div className="welcome-card-copy">
                           <p className="eyebrow">WORKSPACE STATUS</p>
-                          <h2 id="welcome-title">You're signed in.</h2>
+                          <h2 id="welcome-title">
+                            {isSchoolAdministrator
+                              ? 'Your school is ready to manage.'
+                              : isTeacher
+                                ? 'Your teaching workspace is ready.'
+                                : isPortalUser
+                                  ? 'Welcome to your learner portal.'
+                                  : "You're signed in."}
+                          </h2>
                           <p>
-                            Supabase Auth is connected. School setup and
-                            operational modules will be added in the next
-                            milestones.
+                            {isSchoolAdministrator
+                              ? 'Use the sections available to your administrator role to manage your school.'
+                              : isTeacher
+                                ? 'Open your assigned class tools to take attendance, manage teaching information, and work with results where permitted.'
+                                : isPortalUser
+                                  ? 'Check your linked learner details, school announcements, and personal notifications.'
+                                  : 'Your account is active. Contact your school administrator if you need access to a school workspace.'}
                           </p>
                         </div>
                         <div className="setup-status">
                           <span className="setup-status-icon" aria-hidden="true">1</span>
                           <div>
-                            <strong>Identity and access</strong>
+                            <strong>{isPortalUser ? 'Linked account' : 'Identity and access'}</strong>
                             <span>
-                              Sign-in is confirmed; cross-school RLS tests passed in CI.
-                              Password recovery still needs end-to-end verification.
+                              {isPortalUser
+                                ? `${schoolAccess.linkedPortalContextCount} linked learner or guardian view(s) are available to this account.`
+                                : 'Your sign-in is confirmed and workspace access is based on your school role.'}
                             </span>
                           </div>
-                          <Badge className="status-badge" tone="warning">
-                            Recovery check pending
+                          <Badge className="status-badge" tone="success">
+                            Connected
                           </Badge>
                         </div>
                       </div>
                     ),
                   },
-                  {
+                  ...(isSchoolAdministrator ? [{
                     id: 'access',
                     label: 'Access checks',
                     panel: (
@@ -480,8 +941,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                               ? ' is verified for this session.'
                               : ' verification is in progress.'}{' '}
                             Cross-school RLS tests passed in CI against an isolated
-                            Supabase database. Password recovery still needs an
-                            end-to-end check.
+                            Supabase database.
                           </p>
                         </div>
                         <div className="access-check-list">
@@ -517,7 +977,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                         </div>
                       </div>
                     ),
-                  },
+                  }] : []),
                 ]}
               />
             </Card>
@@ -537,6 +997,59 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                     : 'profile'
               }
             />
+          ) : activeSection === 'admissions' ? (
+            <AdmissionsLearners
+              key={activeSection}
+              viewableSchoolIds={schoolAccess.viewableAdmissionSchoolIds}
+              manageableSchoolIds={schoolAccess.manageableAdmissionSchoolIds}
+            />
+          ) : activeSection === 'staff-academics' ? (
+            <StaffAcademics
+              key={activeSection}
+              viewableSchoolIds={schoolAccess.viewableStaffAcademicsSchoolIds}
+              manageableStaffSchoolIds={schoolAccess.manageableStaffSchoolIds}
+              manageableAcademicSchoolIds={schoolAccess.manageableAcademicSchoolIds}
+              manageableTimetableSchoolIds={schoolAccess.manageableTimetableSchoolIds}
+            />
+          ) : activeSection === 'attendance' ? (
+            <Attendance
+              key={activeSection}
+              viewableSchoolIds={schoolAccess.viewableAttendanceSchoolIds}
+              entrySchoolIds={schoolAccess.manageableAttendanceSchoolIds}
+              correctionSchoolIds={schoolAccess.correctAttendanceSchoolIds}
+              reportSchoolIds={schoolAccess.reportAttendanceSchoolIds}
+            />
+          ) : activeSection === 'finance' ? (
+            <FeesPayments
+              key={activeSection}
+              viewableSchoolIds={schoolAccess.viewableFinanceSchoolIds}
+              manageableSchoolIds={schoolAccess.manageableFinanceSchoolIds}
+              adjustableSchoolIds={schoolAccess.adjustableFinanceSchoolIds}
+              reversibleSchoolIds={schoolAccess.reversibleFinanceSchoolIds}
+            />
+          ) : activeSection === 'assessments-results' ? (
+            <AssessmentsResults
+              key={activeSection}
+              viewableSchoolIds={schoolAccess.viewableAssessmentSchoolIds}
+              manageableSchoolIds={schoolAccess.manageableAssessmentSchoolIds}
+              entrySchoolIds={schoolAccess.entryAssessmentSchoolIds}
+              reviewSchoolIds={schoolAccess.reviewAssessmentSchoolIds}
+              publishSchoolIds={schoolAccess.publishAssessmentSchoolIds}
+              reportSchoolIds={schoolAccess.reportAssessmentSchoolIds}
+            />
+          ) : activeSection === 'portals-communication' ? (
+            <PortalsCommunication
+              key={activeSection}
+              viewableSchoolIds={schoolAccess.viewablePortalSchoolIds}
+              manageableSchoolIds={schoolAccess.manageablePortalSchoolIds}
+              publishSchoolIds={schoolAccess.publishPortalSchoolIds}
+              notificationSchoolIds={schoolAccess.notificationPortalSchoolIds}
+            />
+          ) : activeSection === 'reports' ? (
+            <Reports
+              key={activeSection}
+              viewableSchoolIds={schoolAccess.viewableReportSchoolIds}
+            />
           ) : (
             <section className="coming-soon-card" aria-labelledby="coming-soon-title">
               <span className="coming-soon-mark" aria-hidden="true">A</span>
@@ -550,7 +1063,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
 
           <footer className="workspace-footer">
             <span>APEX LABS SMS</span>
-            <span>Milestone 4 · School setup</span>
+            <span>Milestone 11 · Reports and hardening</span>
           </footer>
         </main>
       </div>

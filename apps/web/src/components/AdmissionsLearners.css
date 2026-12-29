@@ -1,0 +1,244 @@
+.admissions-learners {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.admissions-school-heading,
+.admissions-toolbar,
+.admissions-section-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admissions-school-heading h2,
+.admissions-section-heading h3,
+.admissions-section-heading h4 {
+  margin: 0;
+  color: var(--sms-navy);
+}
+
+.admissions-school-heading p,
+.admissions-section-heading p,
+.admissions-toolbar p {
+  margin: 0.3rem 0 0;
+  color: var(--sms-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.admissions-school-heading > .ui-field {
+  min-width: min(100%, 17rem);
+}
+
+.admissions-panel {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  padding: 0.9rem 0;
+}
+
+.admissions-toolbar {
+  justify-content: flex-end;
+}
+
+.admissions-toolbar p {
+  margin-right: auto;
+}
+
+.admissions-record-card {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.admissions-identity strong,
+.admissions-identity small {
+  display: block;
+}
+
+.admissions-identity strong {
+  color: var(--sms-text);
+}
+
+.admissions-identity small {
+  margin-top: 0.2rem;
+  color: var(--sms-muted);
+  font-size: 0.77rem;
+}
+
+.admissions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.admissions-section-heading {
+  align-items: flex-start;
+}
+
+.admissions-section-heading h3 {
+  font-size: 1.12rem;
+}
+
+.admissions-section-heading h4 {
+  font-size: 0.95rem;
+}
+
+.admissions-eyebrow {
+  margin: 0 0 0.3rem !important;
+  color: var(--sms-muted);
+  font-size: 0.66rem !important;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.admissions-subsection {
+  display: grid;
+  gap: 0.8rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sms-border);
+}
+
+.admissions-document-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admissions-document-list li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--sms-border);
+}
+
+.admissions-document-list li > div {
+  min-width: 0;
+}
+
+.admissions-document-list strong,
+.admissions-document-list small {
+  display: block;
+}
+
+.admissions-document-list strong {
+  color: var(--sms-text);
+  font-size: 0.86rem;
+}
+
+.admissions-document-list small,
+.admissions-empty-inline {
+  margin-top: 0.2rem;
+  color: var(--sms-muted);
+  font-size: 0.79rem;
+}
+
+.admissions-status-select {
+  width: auto;
+  min-width: 8rem;
+  min-height: 2.4rem;
+}
+
+.admissions-inline-form,
+.admissions-form {
+  display: grid;
+  min-width: 0;
+  gap: 0.9rem;
+}
+
+.admissions-inline-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+}
+
+.admissions-inline-form > .ui-button {
+  justify-self: start;
+}
+
+.admissions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.admissions-label {
+  color: var(--sms-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.admissions-form textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--sms-outline);
+  border-radius: var(--sms-shape-small);
+  background: var(--sms-surface-container);
+  color: var(--sms-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.admissions-form textarea:focus {
+  border-color: var(--sms-primary);
+  outline: 0;
+  background: var(--sms-surface);
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--sms-primary) 16%, transparent);
+}
+
+.admissions-checkbox {
+  display: inline-flex;
+  min-height: 2.8rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--sms-text);
+  font-size: 0.83rem;
+}
+
+.admissions-checkbox input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--sms-blue);
+}
+
+.admissions-link-button {
+  min-height: 2rem;
+  margin-left: 0.4rem;
+  padding: 0.2rem 0.4rem;
+}
+
+@media (max-width: 42rem) {
+  .admissions-school-heading,
+  .admissions-toolbar,
+  .admissions-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admissions-toolbar p {
+    margin-right: 0;
+  }
+
+  .admissions-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admissions-document-list li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admissions-school-heading > .ui-field {
+    width: 100%;
+  }
+}

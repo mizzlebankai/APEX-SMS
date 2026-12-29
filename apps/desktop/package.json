@@ -1,0 +1,39 @@
+{
+  "name": "@apex-labs/sms-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "dev": "electron .",
+    "build": "npm run build --workspace @apex-labs/sms-web && electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "39.8.10",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "labs.apex.sms",
+    "productName": "APEX LABS SMS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../web/dist",
+        "to": "web/dist"
+      }
+    ],
+    "win": {
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

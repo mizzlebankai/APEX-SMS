@@ -1,0 +1,24 @@
+services:
+  sms-api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file:
+      - apps/api/.env
+    restart: unless-stopped
+    expose:
+      - "3001"
+
+  sms-web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        VITE_API_URL: ${VITE_API_URL:-}
+    depends_on:
+      - sms-api
+    restart: unless-stopped
+    ports:
+      - "80:80"

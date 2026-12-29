@@ -62,6 +62,14 @@ GitHub Actions runs the build, lint and API tests, then starts a disposable loca
 
 School provisioning is restricted to platform administrators. The initial platform administrator is provisioned through a trusted Supabase administrative process; do not grant this role from the web client.
 
+## Pilot access
+
+Schools use the same deployed web URL or the shared Electron desktop installer. Access is determined by the user's email account, active `school_members` record, and assigned role.
+
+A platform administrator creates the school and chooses the initial school administrator. Existing accounts are added directly after email confirmation; new accounts receive an invitation and set a password through the application. Administrators can invite or suspend school users in **School setup > People and roles**.
+
+See `PRODUCTION_DEPLOYMENT.md` and `PILOT_ONBOARDING.md` for launch procedures.
+
 ## Validate
 
 ```powershell
