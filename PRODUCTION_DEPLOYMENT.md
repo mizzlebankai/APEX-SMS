@@ -67,9 +67,9 @@ npm run build:desktop
 
 ## Vercel
 
-The repository root is the Vercel project root. `vercel.json` builds the web
-workspace into `apps/web/dist`, serves the SPA, and routes `/api/*` requests to
-the Express API function in `api/[...path].js`.
+Import the repository root as a Vercel project. `vercel.json` defines two
+services: Express from `apps/api` and Vite from `apps/web`. It routes `/api/*`
+to the API and all other paths to the web app on the same deployment URL.
 
 Set these environment variables in the Vercel project before deploying:
 
