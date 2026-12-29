@@ -625,12 +625,10 @@ function AssessmentsResults({
   }
 
   return (
-    <section className="assessments-results">
-      <div className="assessments-heading">
-        <div>
-          <h2>Assessments and results</h2>
-          <p>Configure weighted components, record scores, approve results, and print published report cards.</p>
-        </div>
+    <section className="assessments-results" aria-label="Assessments and results">
+      {error && <Feedback tone="error">{error}</Feedback>}
+      {notice && <Feedback tone="success">{notice}</Feedback>}
+      <div className="assessment-filters">
         <SelectField
           id="assessments-school"
           label="School"
@@ -649,10 +647,6 @@ function AssessmentsResults({
             setNotice('')
           }}
         />
-      </div>
-      {error && <Feedback tone="error">{error}</Feedback>}
-      {notice && <Feedback tone="success">{notice}</Feedback>}
-      <div className="assessment-filters">
         <SelectField
           id="assessments-year"
           label="Academic year"
@@ -734,7 +728,7 @@ function AssessmentsResults({
                   caption="Assessment components and their weights"
                   columns={componentColumns}
                   rows={termComponents}
-                  emptyMessage="Add components before creating assessments."
+                  emptyMessage="No weighted components are configured for this subject and term."
                 />
                 {canManage && (
                   <form className="assessment-inline-form" onSubmit={saveComponent}>
@@ -757,6 +751,11 @@ function AssessmentsResults({
                   <div><p className="eyebrow">ASSESSMENT REGISTER</p><h3>Assessments</h3></div>
                   <Badge>{assessmentRows.length} configured</Badge>
                 </div>
+                {canEnter && termComponents.length === 0 && (
+                  <Feedback tone="info" className="assessment-prerequisite">
+                    No weighted components are configured for this subject and term. Ask a school administrator to set them up before creating assessments.
+                  </Feedback>
+                )}
                 {canEnter && (
                   <form className="assessment-create-form" onSubmit={createAssessment}>
                     <Field id="assessment-title" label="Assessment title" required maxLength="160"
@@ -768,6 +767,7 @@ function AssessmentsResults({
                         { value: '', label: 'Select component' },
                         ...termComponents.map((component) => ({ value: component.id, label: `${component.name} · ${component.weight}%` })),
                       ]}
+                      disabled={termComponents.length === 0}
                       onChange={(event) => setAssessmentDraft((current) => ({ ...current, component_id: event.target.value }))} />
                     <SelectField id="assessment-type" label="Assessment type" value={assessmentDraft.assessment_type}
                       options={[

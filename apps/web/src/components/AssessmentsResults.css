@@ -3,7 +3,6 @@
   gap: 1.25rem;
 }
 
-.assessments-heading,
 .assessment-card-heading,
 .report-card-heading {
   display: flex;
@@ -12,40 +11,51 @@
   gap: 1rem;
 }
 
-.assessments-heading > div,
 .assessment-card-heading > div {
   min-width: 0;
 }
 
-.assessments-heading h2,
 .assessment-card-heading h3,
 .report-card-heading h2 {
   margin: 0;
 }
 
-.assessments-heading p,
 .assessment-helper,
 .report-card-heading p {
   color: var(--sms-muted);
 }
 
-.assessments-heading > .ui-field {
-  min-width: min(100%, 17rem);
+.assessment-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--sms-border);
+  border-radius: var(--sms-shape-large);
+  background: var(--sms-surface);
 }
 
-.assessment-filters,
+.assessment-filters > .ui-field,
+.assessment-inline-form > .ui-field,
+.assessment-create-form > .ui-field {
+  min-width: 0;
+}
+
 .assessment-inline-form,
-.assessment-create-form,
+.assessment-create-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: flex-end;
+  gap: 0.85rem;
+}
+
 .assessment-report-form,
 .assessment-actions {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
   gap: 0.85rem;
-}
-
-.assessment-filters > .ui-field {
-  flex: 1 1 12rem;
 }
 
 .assessment-section-tabs {
@@ -73,7 +83,7 @@
 
 .assessment-workspace-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 1rem;
   align-items: start;
 }
@@ -85,6 +95,7 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
+  padding: clamp(1rem, 2vw, 1.4rem);
 }
 
 .assessment-entry-card {
@@ -105,14 +116,19 @@
   font-size: 0.9rem;
 }
 
-.assessment-inline-form > .ui-field,
-.assessment-create-form > .ui-field {
-  flex: 1 1 10rem;
+.assessment-create-form > .ui-button {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-width: 11rem;
 }
 
-.assessment-inline-form > .ui-button,
-.assessment-create-form > .ui-button {
-  flex: 0 0 auto;
+.assessment-setup-card .ui-table-scroll {
+  border-radius: 0.8rem;
+  box-shadow: none;
+}
+
+.assessment-setup-card .ui-table-empty {
+  line-height: 1.5;
 }
 
 .assessment-weight-field {
@@ -189,6 +205,12 @@
   font-size: 0.8rem;
 }
 
+@media (max-width: 1050px) {
+  .assessment-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media print {
   body * {
     visibility: hidden !important;
@@ -223,12 +245,18 @@
 }
 
 @media (max-width: 620px) {
-  .assessments-heading,
   .report-card-heading {
     flex-direction: column;
   }
 
-  .assessments-heading > .ui-field {
+  .assessment-filters,
+  .assessment-inline-form,
+  .assessment-create-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assessment-create-form > .ui-button {
+    grid-column: auto;
     width: 100%;
   }
 
