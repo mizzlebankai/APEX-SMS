@@ -1,8 +1,6 @@
 import { app, BrowserWindow, shell } from 'electron'
-import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const DEFAULT_PACKAGED_WEB_URL = 'https://apex-sms-ten.vercel.app'
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -20,14 +18,8 @@ function createWindow() {
   })
 
   const configuredUrl = process.env.APEX_SMS_WEB_URL?.trim()
-  if (configuredUrl) {
-    window.loadURL(configuredUrl)
-  } else if (!app.isPackaged) {
-    window.loadURL('http://localhost:5173')
-  } else {
-    const webEntry = path.resolve(process.resourcesPath, 'web/dist/index.html')
-    window.loadURL(pathToFileURL(webEntry).href)
-  }
+  const webUrl = configuredUrl || (app.isPackaged ? DEFAULT_PACKAGED_WEB_URL : 'http://localhost:5173')
+  window.loadURL(webUrl)
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) {

@@ -58,12 +58,13 @@ Production build:
 npm run build:desktop
 ```
 
-To package the desktop app against a separately hosted web URL:
-
-```powershell
-$env:APEX_SMS_WEB_URL="https://sms.example.test"
-npm run build:desktop
-```
+The packaged app defaults to `https://apex-sms-ten.vercel.app`. To target a
+different host, update `DEFAULT_PACKAGED_WEB_URL` in
+`apps/desktop/src/main.js` and rebuild. `APEX_SMS_WEB_URL` can override the URL
+at runtime; setting it only while building does not embed it in the installer.
+The installer requires an internet connection to reach the hosted application.
+The NSIS installer registers an entry in Windows Installed Apps and adds an
+Uninstall APEX LABS SMS shortcut to the Start Menu.
 
 ## Vercel
 
