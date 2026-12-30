@@ -1013,6 +1013,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
               key={activeSection}
               viewableSchoolIds={schoolAccess.viewableAdmissionSchoolIds}
               manageableSchoolIds={schoolAccess.manageableAdmissionSchoolIds}
+              schoolAdminIds={schoolAccess.manageableSchoolIds}
             />
           ) : activeSection === 'staff-academics' ? (
             <StaffAcademics
@@ -1021,6 +1022,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
               manageableStaffSchoolIds={schoolAccess.manageableStaffSchoolIds}
               manageableAcademicSchoolIds={schoolAccess.manageableAcademicSchoolIds}
               manageableTimetableSchoolIds={schoolAccess.manageableTimetableSchoolIds}
+              schoolAdminIds={schoolAccess.manageableSchoolIds}
             />
           ) : activeSection === 'attendance' ? (
             <Attendance
@@ -1055,6 +1057,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
               manageableSchoolIds={schoolAccess.manageablePortalSchoolIds}
               publishSchoolIds={schoolAccess.publishPortalSchoolIds}
               notificationSchoolIds={schoolAccess.notificationPortalSchoolIds}
+              accessToken={accessToken}
             />
           ) : activeSection === 'reports' ? (
             <Reports

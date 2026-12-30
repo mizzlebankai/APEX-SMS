@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabaseClient } from '../lib/supabase.js'
+import { apiUrl } from '../lib/api.js'
 import { Badge, Button, Card, DataTable, Feedback, Field, LoadingState, SelectField, Tabs } from './ui.jsx'
 import './PortalsCommunication.css'
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function messageFor(error, action) {
   return `${action}: ${error.message}`
 }
 
-function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishSchoolIds, notificationSchoolIds }) {
+function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishSchoolIds, notificationSchoolIds, accessToken }) {
   const viewableIds = useMemo(() => [...viewableSchoolIds], [viewableSchoolIds])
   const manageableIds = useMemo(() => [...manageableSchoolIds], [manageableSchoolIds])
   const publishIds = useMemo(() => [...publishSchoolIds], [publishSchoolIds])
@@ -29,7 +28,7 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
     audience_class_stream_id: '', audience_student_id: '', audience_guardian_id: '',
     publish_at: '', expires_at: '',
   })
-  const [linkDraft, setLinkDraft] = useState({ link_type: 'learner', user_id: '', target_id: '' })
+  const [linkDraft, setLinkDraft] = useState({ link_type: 'learner', email: '', target_id: '' })
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
@@ -85,7 +84,7 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
         return
       }
       const [studentResult, guardianResult, learnerLinkResult, guardianLinkResult] = await Promise.all([
-        supabaseClient.from('students').select('id, student_number, first_name, last_name').eq('school_id', selectedSchoolId).order('last_name'),
+        supabaseClient.from('students').select('id, student_number, first_name, last_name, status').eq('school_id', selectedSchoolId).order('last_name'),
         supabaseClient.from('guardians').select('id, full_name, email').eq('school_id', selectedSchoolId).order('full_name'),
         supabaseClient.from('learner_user_links').select('id, student_id, user_id, is_primary, created_at').eq('school_id', selectedSchoolId),
         supabaseClient.from('guardian_user_links').select('id, guardian_id, user_id, is_primary, created_at').eq('school_id', selectedSchoolId),
@@ -145,30 +144,38 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
   async function linkUser() {
     setError('')
     setNotice('')
-    const userId = linkDraft.user_id.trim()
-    if (!uuidPattern.test(userId)) {
-      setError("Enter the account's full authenticated user UUID, not its name or email address.")
-      return
-    }
-    if (!linkDraft.target_id) {
-      setError('Select the learner or guardian record to link.')
+    if (!linkDraft.email.trim() || !linkDraft.target_id || !selectedSchoolId) {
+      setError('Enter an email and select the learner or guardian record to link.')
       return
     }
     setIsSaving(true)
-    const { error: linkError } = await supabaseClient.rpc('link_portal_user', {
-      p_school_id: selectedSchoolId,
-      p_user_id: userId,
-      p_link_type: linkDraft.link_type,
-      p_student_id: linkDraft.link_type === 'learner' ? linkDraft.target_id : null,
-      p_guardian_id: linkDraft.link_type === 'guardian' ? linkDraft.target_id : null,
-    })
-    if (linkError) setError(messageFor(linkError, 'Unable to link portal user'))
-    else {
-      setNotice('Portal user linked.')
-      setLinkDraft({ link_type: 'learner', user_id: '', target_id: '' })
+    try {
+      const response = await fetch(apiUrl(`/api/schools/${selectedSchoolId}/portal-invitations`), {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: linkDraft.email.trim(),
+          linkType: linkDraft.link_type,
+          targetId: linkDraft.target_id,
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(result.error?.message || 'Unable to invite or link portal account.')
+      }
+      setNotice(result.invitationSent
+        ? `Invitation sent to ${linkDraft.email.trim()} and portal access linked. They can sign in after accepting the email.`
+        : `Existing account ${linkDraft.email.trim()} linked to the portal.`)
+      setLinkDraft({ link_type: 'learner', email: '', target_id: '' })
       await reload()
+    } catch (linkError) {
+      setError(linkError instanceof Error ? linkError.message : 'Unable to invite or link portal account.')
+    } finally {
+      setIsSaving(false)
     }
-    setIsSaving(false)
   }
 
   async function markRead(id) {
@@ -317,20 +324,20 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
                   <SelectField id="link-type" label="Link type" value={linkDraft.link_type}
                     onChange={(event) => setLinkDraft((current) => ({ ...current, link_type: event.target.value, target_id: '' }))}
                     options={[{ value: 'learner', label: 'Learner account' }, { value: 'guardian', label: 'Guardian account' }]} />
-                  <Field id="link-user" label="Authenticated user UUID"
-                    hint="Use the full UUID from the authenticated account, not a name or email address."
-                    value={linkDraft.user_id}
-                    onChange={(event) => setLinkDraft((current) => ({ ...current, user_id: event.target.value }))} />
+                  <Field id="link-user-email" label="Portal account email" type="email"
+                    hint="Existing accounts are linked immediately. A new account receives an invitation email."
+                    value={linkDraft.email}
+                    onChange={(event) => setLinkDraft((current) => ({ ...current, email: event.target.value }))} />
                   {linkDraft.link_type === 'learner' ? (
                     <SelectField id="link-student" label="Learner" value={linkDraft.target_id}
                       onChange={(event) => setLinkDraft((current) => ({ ...current, target_id: event.target.value }))}
-                      options={[{ value: '', label: 'Select learner' }, ...students.map((student) => ({ value: student.id, label: `${student.first_name} ${student.last_name}` }))]} />
+                      options={[{ value: '', label: 'Select learner' }, ...students.filter((student) => student.status === 'active').map((student) => ({ value: student.id, label: `${student.first_name} ${student.last_name}` }))]} />
                   ) : (
                     <SelectField id="link-guardian" label="Guardian" value={linkDraft.target_id}
                       onChange={(event) => setLinkDraft((current) => ({ ...current, target_id: event.target.value }))}
                       options={[{ value: '', label: 'Select guardian' }, ...guardians.map((guardian) => ({ value: guardian.id, label: guardian.full_name }))]} />
                   )}
-                  <div className="portals-actions"><Button busy={isSaving} onClick={linkUser} disabled={!linkDraft.user_id || !linkDraft.target_id}>Link portal user</Button></div>
+                  <div className="portals-actions"><Button busy={isSaving} onClick={linkUser} disabled={!linkDraft.email.trim() || !linkDraft.target_id}>Invite or link account</Button></div>
                 </div>
                 <DataTable caption="Linked learner and guardian accounts" emptyMessage="No linked portal accounts."
                   columns={[

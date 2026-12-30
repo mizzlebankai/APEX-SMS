@@ -61,6 +61,24 @@ test('school member management rejects requests without a bearer token', async (
   assert.equal((await response.json()).error.code, 'UNAUTHENTICATED')
 })
 
+test('portal invitations reject requests without a bearer token', async () => {
+  const response = await fetch(
+    `${baseUrl}/api/schools/11111111-1111-4111-8111-111111111111/portal-invitations`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: 'parent@example.test',
+        linkType: 'guardian',
+        targetId: '22222222-2222-4222-8222-222222222222',
+      }),
+    },
+  )
+
+  assert.equal(response.status, 401)
+  assert.equal((await response.json()).error.code, 'UNAUTHENTICATED')
+})
+
 test('school provisioning rejects requests without a bearer token', async () => {
   const response = await fetch(`${baseUrl}/api/platform/schools`, {
     method: 'POST',

@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(23);
+select plan(25);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -82,6 +82,20 @@ select is((select count(*) from public.list_portal_context()),1::bigint,'guardia
 set local "request.jwt.claim.sub"='c3030303-3030-4303-8303-303030303030';
 select is((select count(*) from public.list_my_notifications()),1::bigint,'learner sees own notification only');
 select is((select count(*) from public.list_portal_context()),1::bigint,'learner receives linked learner context');
+
+set local "request.jwt.claim.sub"='a1010101-1010-4101-8101-101010101010';
+select lives_ok(
+  $$select public.manage_school_person(
+      'e5050505-5050-4505-8505-505050505050',
+      'student',
+      'a8080808-8080-4808-8808-808080808080',
+      'archive',
+      'Ada Learner'
+    )$$,
+  'school administrator can archive a learner with portal links'
+);
+set local "request.jwt.claim.sub"='c3030303-3030-4303-8303-303030303030';
+select is((select count(*) from public.list_portal_context()),0::bigint,'archived learners no longer appear in learner portal context');
 
 set local "request.jwt.claim.sub"='d4040404-4040-4404-8404-404040404040';
 select is((select count(*) from public.list_my_notifications()),0::bigint,'unlinked outsider cannot see notification records');

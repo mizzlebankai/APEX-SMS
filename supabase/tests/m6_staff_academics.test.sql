@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(19);
+select plan(22);
 
 select ok(
   has_function_privilege('authenticated', 'public.has_teaching_assignment(uuid)', 'execute')
@@ -318,6 +318,36 @@ select is(
   (select count(*) from public.class_subjects),
   0::bigint,
   'members without academic permissions cannot read class subjects'
+);
+
+set local "request.jwt.claim.sub" = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+select lives_ok(
+  $$select public.manage_school_person(
+      '11111111-1111-4111-8111-111111111111',
+      'staff',
+      '14141414-1414-4414-8414-141414141414',
+      'archive',
+      'Teacher One'
+    )$$,
+  'school administrator can archive a staff profile with teaching history'
+);
+select is(
+  (select employment_status from public.staff_profiles
+    where id = '14141414-1414-4414-8414-141414141414'),
+  'terminated',
+  'staff archive terminates the profile without deleting the teaching history'
+);
+select ok(
+  (select status = 'suspended' from public.school_members
+    where school_id = '11111111-1111-4111-8111-111111111111'
+      and user_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+  and not exists (
+    select 1 from public.teacher_assignments
+    where school_id = '11111111-1111-4111-8111-111111111111'
+      and staff_profile_id = '14141414-1414-4414-8414-141414141414'
+      and status = 'active'
+  ),
+  'staff archive suspends school access and deactivates teaching assignments'
 );
 
 select * from finish();

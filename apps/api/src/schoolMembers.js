@@ -417,6 +417,151 @@ router.post(
   },
 )
 
+router.post(
+  '/schools/:schoolId/portal-invitations',
+  requireAuthentication,
+  async (request, response) => {
+    const { schoolId } = request.params
+    const email = typeof request.body?.email === 'string'
+      ? request.body.email.trim().toLowerCase()
+      : ''
+    const linkType = request.body?.linkType
+    const targetId = request.body?.targetId
+    if (!uuidPattern.test(schoolId) || !uuidPattern.test(targetId || '')) {
+      return response.status(400).json({
+        error: { code: 'INVALID_PORTAL_TARGET', message: 'Valid school and learner or guardian IDs are required.' },
+      })
+    }
+    if (email.length > 254 || !emailPattern.test(email)) {
+      return response.status(400).json({
+        error: { code: 'INVALID_EMAIL', message: 'Enter a valid portal account email address.' },
+      })
+    }
+    if (linkType !== 'learner' && linkType !== 'guardian') {
+      return response.status(400).json({
+        error: { code: 'INVALID_PORTAL_LINK_TYPE', message: 'Choose a learner or guardian account.' },
+      })
+    }
+
+    const userClient = createUserSupabaseClient(request.accessToken)
+    if (!userClient) {
+      return response.status(503).json({
+        error: { code: 'AUTH_NOT_CONFIGURED', message: 'Supabase Auth is not configured on this server.' },
+      })
+    }
+    const { data: canManageSchool, error: schoolPermissionError } =
+      await userClient.rpc('has_school_permission', {
+        p_school_id: schoolId,
+        p_permission_key: 'school.manage',
+      })
+    if (schoolPermissionError) {
+      return sendSupabaseFailure(response, schoolPermissionError, 'Portal invitation permission check')
+    }
+    const { data: canManagePortals, error: portalPermissionError } =
+      await userClient.rpc('has_school_permission', {
+        p_school_id: schoolId,
+        p_permission_key: 'portals.manage',
+      })
+    if (portalPermissionError) {
+      return sendSupabaseFailure(response, portalPermissionError, 'Portal invitation permission check')
+    }
+    if (!canManageSchool && !canManagePortals) {
+      return response.status(403).json({
+        error: { code: 'PORTAL_INVITATION_FORBIDDEN', message: 'Portal management permission is required.' },
+      })
+    }
+
+    const adminClient = createAdminClient()
+    if (!adminClient) {
+      return response.status(503).json({
+        error: {
+          code: 'INVITATIONS_NOT_CONFIGURED',
+          message: 'Add SUPABASE_SERVICE_ROLE_KEY to the API server to look up or invite portal users.',
+        },
+      })
+    }
+    const { data: existingProfile, error: profileError } =
+      await findProfileByEmail(adminClient, email)
+    if (profileError) {
+      return sendSupabaseFailure(response, profileError, 'Portal account lookup')
+    }
+
+    let userId = existingProfile?.id
+    let invitationSent = false
+    if (userId) {
+      const { data: accountData, error: accountError } =
+        await adminClient.auth.admin.getUserById(userId)
+      if (accountError) {
+        return sendSupabaseFailure(response, accountError, 'Portal account verification')
+      }
+      if (!accountData?.user?.email_confirmed_at) {
+        return response.status(409).json({
+          error: {
+            code: 'PORTAL_ACCOUNT_EMAIL_UNCONFIRMED',
+            message: 'This account must accept its existing invitation and confirm its email before portal access can be linked.',
+          },
+        })
+      }
+    }
+    if (!userId) {
+      if (!getInviteRedirectTo()) {
+        return response.status(503).json({
+          error: {
+            code: 'INVITE_REDIRECT_NOT_CONFIGURED',
+            message: 'Set SUPABASE_SITE_URL to a valid HTTP or HTTPS web origin on the API server before sending invitations.',
+          },
+        })
+      }
+      const { data: inviteData, error: inviteError } = await inviteByEmail(adminClient, email)
+      if (inviteError) {
+        return sendSupabaseFailure(response, inviteError, 'Portal user invitation')
+      }
+      userId = inviteData?.user?.id
+      invitationSent = true
+      if (!userId) {
+        return response.status(502).json({
+          error: {
+            code: 'PORTAL_INVITATION_ACCOUNT_MISSING',
+            message: 'Supabase accepted the invitation but did not return the account ID.',
+          },
+        })
+      }
+    }
+
+    const { error: linkError } = await userClient.rpc('link_portal_user', {
+      p_school_id: schoolId,
+      p_user_id: userId,
+      p_link_type: linkType,
+      p_student_id: linkType === 'learner' ? targetId : null,
+      p_guardian_id: linkType === 'guardian' ? targetId : null,
+    })
+    if (linkError) {
+      if (invitationSent) {
+        console.error('Invited portal account linking failed:', linkError.message)
+        return response.status(502).json({
+          error: {
+            code: 'PORTAL_INVITATION_LINK_FAILED',
+            message: 'The invitation was sent, but portal linking failed. Retry linking the invited account.',
+          },
+        })
+      }
+      if (linkError.code === '42501') {
+        return response.status(403).json({
+          error: { code: 'PORTAL_INVITATION_FORBIDDEN', message: linkError.message },
+        })
+      }
+      return response.status(409).json({
+        error: { code: 'PORTAL_LINK_FAILED', message: linkError.message },
+      })
+    }
+
+    return response.status(invitationSent ? 201 : 200).json({
+      portalUser: { userId, email, linkType, targetId },
+      invitationSent,
+    })
+  },
+)
+
 router.patch(
   '/schools/:schoolId/members/:userId/status',
   requireAuthentication,

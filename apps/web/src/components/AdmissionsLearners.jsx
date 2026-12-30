@@ -40,9 +40,10 @@ function messageFor(error, action) {
   return `${action}: ${error.message}`
 }
 
-function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds }) {
+function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds, schoolAdminIds = [] }) {
   const viewableIds = useMemo(() => [...viewableSchoolIds], [viewableSchoolIds])
   const manageableIds = useMemo(() => [...manageableSchoolIds], [manageableSchoolIds])
+  const schoolAdminIdsMemo = useMemo(() => [...schoolAdminIds], [schoolAdminIds])
   const [schools, setSchools] = useState([])
   const [selectedSchoolId, setSelectedSchoolId] = useState('')
   const [applicants, setApplicants] = useState([])
@@ -57,6 +58,8 @@ function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds }) {
   const [selectedApplicantId, setSelectedApplicantId] = useState('')
   const [selectedStudentId, setSelectedStudentId] = useState('')
   const [applicantDialogOpen, setApplicantDialogOpen] = useState(false)
+  const [personAction, setPersonAction] = useState(null)
+  const [personConfirmation, setPersonConfirmation] = useState('')
   const [applicantDraft, setApplicantDraft] = useState(emptyApplicant)
   const [editingApplicantId, setEditingApplicantId] = useState(null)
   const [activeTab, setActiveTab] = useState('applicants')
@@ -69,6 +72,7 @@ function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds }) {
   const latestRequest = useRef(0)
 
   const canManage = manageableIds.includes(selectedSchoolId)
+  const canManagePeople = schoolAdminIdsMemo.includes(selectedSchoolId)
   const selectedApplicant = applicants.find((item) => item.id === selectedApplicantId)
   const selectedStudent = students.find((item) => item.id === selectedStudentId)
   const studentForApplicant = selectedApplicant
@@ -227,6 +231,23 @@ function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds }) {
     }
   }
 
+  async function confirmPersonAction() {
+    if (!personAction) return
+    await runAction(async () => {
+      const { error: actionError } = await supabaseClient.rpc('manage_school_person', {
+        p_school_id: selectedSchoolId,
+        p_person_type: 'student',
+        p_person_id: personAction.person.id,
+        p_action: personAction.action,
+        p_confirmation_name: personConfirmation.trim(),
+      })
+      if (actionError) throw actionError
+      if (personAction.action === 'delete') setSelectedStudentId('')
+      setPersonAction(null)
+      setPersonConfirmation('')
+    }, personAction.action === 'archive' ? 'Student archived; school history was preserved.' : 'Student and eligible linked records permanently deleted.')
+  }
+
   function openApplicantDialog(applicant) {
     setEditingApplicantId(applicant?.id || null)
     setApplicantDraft(applicant ? {
@@ -309,9 +330,35 @@ function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds }) {
     { key: 'status', label: 'Status', render: (student) => <StatusBadge status={student.status} /> },
     {
       key: 'actions',
-      label: 'Profile',
+      label: 'Actions',
       render: (student) => (
-        <Button variant="quiet" onClick={() => setSelectedStudentId(student.id)}>Open profile</Button>
+        <div className="admissions-actions">
+          <Button variant="quiet" onClick={() => setSelectedStudentId(student.id)}>Open profile</Button>
+          {canManagePeople && (
+            <>
+              <Button
+                variant="secondary"
+                disabled={isSaving || student.status === 'withdrawn'}
+                onClick={() => {
+                  setPersonAction({ action: 'archive', person: student })
+                  setPersonConfirmation('')
+                }}
+              >
+                Archive
+              </Button>
+              <Button
+                variant="danger"
+                disabled={isSaving}
+                onClick={() => {
+                  setPersonAction({ action: 'delete', person: student })
+                  setPersonConfirmation('')
+                }}
+              >
+                Delete permanently
+              </Button>
+            </>
+          )}
+        </div>
       ),
     },
   ]
@@ -378,6 +425,12 @@ function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds }) {
       label: `Learners (${students.length})`,
       panel: (
         <div className="admissions-panel">
+          {canManage && (
+            <Feedback tone="info">
+              To enrol a learner, approve their application, open their profile, link a guardian, then save a class placement for the academic year.
+              Invite the learner or guardian by email from Portals and communication → Linked users.
+            </Feedback>
+          )}
           <DataTable
             caption="Students"
             columns={studentColumns}
@@ -548,6 +601,51 @@ function AdmissionsLearners({ viewableSchoolIds, manageableSchoolIds }) {
           <textarea id="applicant-notes" value={applicantDraft.notes || ''} rows="3"
             onChange={(event) => setApplicantDraft({ ...applicantDraft, notes: event.target.value })} />
         </form>
+      </Dialog>
+      <Dialog
+        open={Boolean(personAction)}
+        onOpenChange={(open) => {
+            if (!open && !isSaving) {
+              setPersonAction(null)
+              setPersonConfirmation('')
+            }
+        }}
+        title={personAction?.action === 'delete' ? 'Permanently delete student' : 'Archive student'}
+        description={personAction?.action === 'delete'
+            ? 'This removes the student, admissions details, attendance, assessment history and unshared guardian records. Students with finance history cannot be permanently deleted. The login identity, if any, is not deleted.'
+            : 'This withdraws the student, closes active enrolments and hides this learner from student and guardian dashboards while preserving school history.'}
+        actions={(
+            <>
+              <Button variant="secondary" disabled={isSaving} onClick={() => setPersonAction(null)}>Cancel</Button>
+              <Button
+                variant={personAction?.action === 'delete' ? 'danger' : 'primary'}
+                busy={isSaving}
+                disabled={!personAction || personConfirmation.trim() !== [
+                  personAction.person.first_name,
+                  personAction.person.middle_name,
+                  personAction.person.last_name,
+                ].filter(Boolean).join(' ')}
+                onClick={confirmPersonAction}
+              >
+                {personAction?.action === 'delete' ? 'Delete permanently' : 'Archive student'}
+              </Button>
+            </>
+        )}
+      >
+        {personAction && (
+            <Field
+              id="student-lifecycle-confirmation"
+              label={`Type "${[
+                personAction.person.first_name,
+                personAction.person.middle_name,
+                personAction.person.last_name,
+              ].filter(Boolean).join(' ')}" to confirm`}
+              value={personConfirmation}
+              onChange={(event) => setPersonConfirmation(event.target.value)}
+              required
+              disabled={isSaving}
+            />
+        )}
       </Dialog>
     </section>
   )

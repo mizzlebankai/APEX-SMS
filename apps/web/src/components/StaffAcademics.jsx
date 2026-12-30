@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   DataTable,
+  Dialog,
   Feedback,
   Field,
   LoadingState,
@@ -47,6 +48,7 @@ function StaffAcademics({
   manageableStaffSchoolIds,
   manageableAcademicSchoolIds,
   manageableTimetableSchoolIds,
+  schoolAdminIds = [],
 }) {
   const viewableIds = useMemo(() => [...viewableSchoolIds], [viewableSchoolIds])
   const staffManageIds = useMemo(() => [...manageableStaffSchoolIds], [manageableStaffSchoolIds])
@@ -58,6 +60,7 @@ function StaffAcademics({
     () => [...manageableTimetableSchoolIds],
     [manageableTimetableSchoolIds],
   )
+  const schoolAdminIdsMemo = useMemo(() => [...schoolAdminIds], [schoolAdminIds])
   const [schools, setSchools] = useState([])
   const [selectedSchoolId, setSelectedSchoolId] = useState('')
   const [years, setYears] = useState([])
@@ -73,6 +76,8 @@ function StaffAcademics({
   const [memberOptions, setMemberOptions] = useState([])
   const [staffDraft, setStaffDraft] = useState(emptyStaff)
   const [editingStaffId, setEditingStaffId] = useState('')
+  const [personAction, setPersonAction] = useState(null)
+  const [personConfirmation, setPersonConfirmation] = useState('')
   const [subjectDraft, setSubjectDraft] = useState(emptySubject)
   const [classSubjectDraft, setClassSubjectDraft] = useState(emptyClassSubject)
   const [assignmentDraft, setAssignmentDraft] = useState(emptyAssignment)
@@ -88,6 +93,7 @@ function StaffAcademics({
   const latestRequest = useRef(0)
 
   const canManageStaff = staffManageIds.includes(selectedSchoolId)
+  const canManagePeople = schoolAdminIdsMemo.includes(selectedSchoolId)
   const canManageAcademics = academicManageIds.includes(selectedSchoolId)
   const canManageTimetable = timetableManageIds.includes(selectedSchoolId)
   const schoolIdsKey = viewableIds.join('|')
@@ -287,6 +293,28 @@ function StaffAcademics({
     }, editingStaffId ? 'Staff profile updated.' : 'Staff profile added.')
   }
 
+  async function confirmPersonAction() {
+    if (!personAction) return
+    await runAction(async () => {
+      const { error: actionError } = await supabaseClient.rpc('manage_school_person', {
+        p_school_id: selectedSchoolId,
+        p_person_type: 'staff',
+        p_person_id: personAction.person.id,
+        p_action: personAction.action,
+        p_confirmation_name: personConfirmation.trim(),
+      })
+      if (actionError) throw actionError
+      if (editingStaffId === personAction.person.id) {
+        setEditingStaffId('')
+        setStaffDraft(emptyStaff)
+      }
+      setPersonAction(null)
+      setPersonConfirmation('')
+    }, personAction.action === 'archive'
+      ? 'Staff profile archived, teaching assignments deactivated, and school access suspended.'
+      : 'Staff profile and eligible school access removed. The global login account was retained.')
+  }
+
   async function saveSubject(event) {
     event.preventDefault()
     await runAction(async () => {
@@ -457,26 +485,54 @@ function StaffAcademics({
         </Badge>
       ),
     },
-    ...(canManageStaff ? [{
+    ...(canManageStaff || canManagePeople ? [{
       key: 'actions',
       label: 'Actions',
       render: (person) => (
-        <Button
-          variant="quiet"
-          disabled={isSaving}
-          onClick={() => {
-            setStaffDraft({
-              ...emptyStaff,
-              ...person,
-              user_id: person.user_id || '',
-              started_on: person.started_on || '',
-              ended_on: person.ended_on || '',
-            })
-            setEditingStaffId(person.id)
-          }}
-        >
-          Edit
-        </Button>
+        <div className="staff-academics-row-action">
+          {canManageStaff && (
+            <Button
+              variant="quiet"
+              disabled={isSaving}
+              onClick={() => {
+                setStaffDraft({
+                  ...emptyStaff,
+                  ...person,
+                  user_id: person.user_id || '',
+                  started_on: person.started_on || '',
+                  ended_on: person.ended_on || '',
+                })
+                setEditingStaffId(person.id)
+              }}
+            >
+              Edit
+            </Button>
+          )}
+          {canManagePeople && (
+            <>
+              <Button
+                variant="secondary"
+                disabled={isSaving || person.employment_status === 'terminated'}
+                onClick={() => {
+                  setPersonAction({ action: 'archive', person })
+                  setPersonConfirmation('')
+                }}
+              >
+                Archive
+              </Button>
+              <Button
+                variant="danger"
+                disabled={isSaving}
+                onClick={() => {
+                  setPersonAction({ action: 'delete', person })
+                  setPersonConfirmation('')
+                }}
+              >
+                Delete permanently
+              </Button>
+            </>
+          )}
+        </div>
       ),
     }] : []),
   ]
@@ -870,6 +926,51 @@ function StaffAcademics({
           ]}
         />
       )}
+      <Dialog
+        open={Boolean(personAction)}
+        onOpenChange={(open) => {
+          if (!open && !isSaving) {
+            setPersonAction(null)
+            setPersonConfirmation('')
+          }
+        }}
+        title={personAction?.action === 'delete' ? 'Permanently delete staff profile' : 'Archive staff profile'}
+        description={personAction?.action === 'delete'
+          ? 'This removes the staff profile and school membership. Existing teaching assignments prevent permanent deletion. The global login account is retained and is not deleted.'
+          : 'This terminates the staff profile, deactivates teaching assignments, and suspends the person’s access to this school while preserving history.'}
+        actions={(
+          <>
+            <Button variant="secondary" disabled={isSaving} onClick={() => setPersonAction(null)}>Cancel</Button>
+            <Button
+              variant={personAction?.action === 'delete' ? 'danger' : 'primary'}
+              busy={isSaving}
+              disabled={!personAction || personConfirmation.trim() !== [
+                personAction.person.first_name,
+                personAction.person.middle_name,
+                personAction.person.last_name,
+              ].filter(Boolean).join(' ')}
+              onClick={confirmPersonAction}
+            >
+              {personAction?.action === 'delete' ? 'Delete permanently' : 'Archive staff'}
+            </Button>
+          </>
+        )}
+      >
+        {personAction && (
+          <Field
+            id="staff-lifecycle-confirmation"
+            label={`Type "${[
+              personAction.person.first_name,
+              personAction.person.middle_name,
+              personAction.person.last_name,
+            ].filter(Boolean).join(' ')}" to confirm`}
+            value={personConfirmation}
+            onChange={(event) => setPersonConfirmation(event.target.value)}
+            required
+            disabled={isSaving}
+          />
+        )}
+      </Dialog>
     </section>
   )
 }

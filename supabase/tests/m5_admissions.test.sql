@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(25);
+select plan(29);
 
 select ok(
   has_function_privilege('authenticated', 'public.approve_applicant(uuid, uuid)', 'execute')
@@ -240,6 +240,26 @@ select throws_ok(
   'Admissions management permission is required.',
   'a school administrator cannot create an applicant in another school'
 );
+select lives_ok(
+  $$select public.manage_school_person(
+      '11111111-1111-4111-8111-111111111111',
+      'student',
+      current_setting('test.student_id')::uuid,
+      'archive',
+      'Ama Akua Mensah'
+    )$$,
+  'a school administrator can archive a student while preserving records'
+);
+select is(
+  (select status from public.students where id = current_setting('test.student_id')::uuid),
+  'withdrawn',
+  'student archive withdraws the learner'
+);
+select is(
+  (select status from public.enrollments where id = current_setting('test.enrollment_id')::uuid),
+  'withdrawn',
+  'student archive closes the active class enrolment'
+);
 
 set local "request.jwt.claim.sub" = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 select ok(
@@ -282,6 +302,18 @@ select throws_ok(
 );
 
 set local "request.jwt.claim.sub" = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+select throws_ok(
+  $$select public.manage_school_person(
+      '11111111-1111-4111-8111-111111111111',
+      'student',
+      current_setting('test.student_id')::uuid,
+      'delete',
+      'Ama Akua Mensah'
+    )$$,
+  '42501',
+  'School administrator permission is required.',
+  'a non-administrator cannot archive or delete students'
+);
 select is(
   (select count(*) from public.applicants),
   0::bigint,
