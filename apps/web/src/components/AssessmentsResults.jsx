@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabaseClient } from '../lib/supabase.js'
+import { errorMessage } from '../lib/errorMessage.js'
 import {
   Badge,
   Button,
@@ -319,7 +320,7 @@ function AssessmentsResults({
       setNotice(successMessage)
       setReloadKey((value) => value + 1)
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'The request could not be completed.')
+      setError(errorMessage(actionError, 'The request could not be completed.'))
     } finally {
       setIsSaving(false)
     }
@@ -759,7 +760,9 @@ function AssessmentsResults({
                 </div>
                 {canEnter && termComponents.length === 0 && (
                   <Feedback tone="info" className="assessment-prerequisite">
-                    No weighted components are configured for this subject and term. Ask a school administrator to set them up before creating assessments.
+                    {canManage
+                      ? 'Add assessment components in the panel to the left. Their weights must total exactly 100% before results can be published.'
+                      : 'No weighted components are configured for this subject and term. Ask a school administrator to set them up before creating assessments.'}
                   </Feedback>
                 )}
                 {canEnter && (

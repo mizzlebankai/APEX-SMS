@@ -166,7 +166,7 @@ function Reports({ viewableSchoolIds }) {
           p_offset: offset,
         })
       } else if (activeSection === 'attendance') {
-        result = await supabaseClient.rpc('attendance_report', {
+        result = await supabaseClient.rpc('report_attendance_summary', {
           p_school_id: selectedSchoolId,
           p_academic_year_id: selectedYearId,
           p_class_level_id: selectedLevelId || null,

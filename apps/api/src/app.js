@@ -31,6 +31,11 @@ app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok', service: 'sms-api' })
 })
 
+app.use('/api/me', (_request, response, next) => {
+  response.set('Cache-Control', 'private, no-store')
+  next()
+})
+
 app.get('/api/me', requireAuthentication, (request, response) => {
   const { id, email } = request.authenticatedUser
   response.json({ user: { id, email } })

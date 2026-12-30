@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabaseClient } from '../lib/supabase.js'
+import { errorMessage } from '../lib/errorMessage.js'
 import {
   Badge,
   Button,
@@ -319,7 +320,7 @@ function FeesPayments({
       setNotice(successMessage)
       setReloadKey((value) => value + 1)
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'The request could not be completed.')
+      setError(errorMessage(actionError, 'The request could not be completed.'))
     } finally {
       setIsSaving(false)
     }
@@ -415,8 +416,19 @@ function FeesPayments({
     const selectedInvoice = balanceByInvoiceId.get(paymentDraft.invoice_id)
     const amount = Number(paymentDraft.amount)
     const allocatedAmount = Number(paymentDraft.allocation_amount || paymentDraft.amount)
-    if (selectedInvoice && (!allocatedAmount || allocatedAmount > amount)) {
-      setError('The allocation must be positive and cannot exceed the payment amount.')
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setError('Enter a payment amount greater than zero.')
+      return
+    }
+    if (selectedInvoice && (
+      !Number.isFinite(allocatedAmount)
+      || allocatedAmount <= 0
+      || allocatedAmount > amount
+      || allocatedAmount > Number(selectedInvoice.balance)
+    )) {
+      setError(
+        `The allocation must be positive and no greater than the payment amount or invoice balance (${formatMoney(selectedInvoice.balance, selectedInvoice.currency_code)}).`,
+      )
       return
     }
     await runAction(async () => {

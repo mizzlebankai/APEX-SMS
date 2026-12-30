@@ -3,6 +3,8 @@ import { supabaseClient } from '../lib/supabase.js'
 import { Badge, Button, Card, DataTable, Feedback, Field, LoadingState, SelectField, Tabs } from './ui.jsx'
 import './PortalsCommunication.css'
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
 function messageFor(error, action) {
   return `${action}: ${error.message}`
 }
@@ -141,11 +143,21 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
   }
 
   async function linkUser() {
-    setIsSaving(true)
     setError('')
+    setNotice('')
+    const userId = linkDraft.user_id.trim()
+    if (!uuidPattern.test(userId)) {
+      setError("Enter the account's full authenticated user UUID, not its name or email address.")
+      return
+    }
+    if (!linkDraft.target_id) {
+      setError('Select the learner or guardian record to link.')
+      return
+    }
+    setIsSaving(true)
     const { error: linkError } = await supabaseClient.rpc('link_portal_user', {
       p_school_id: selectedSchoolId,
-      p_user_id: linkDraft.user_id,
+      p_user_id: userId,
       p_link_type: linkDraft.link_type,
       p_student_id: linkDraft.link_type === 'learner' ? linkDraft.target_id : null,
       p_guardian_id: linkDraft.link_type === 'guardian' ? linkDraft.target_id : null,
@@ -305,7 +317,9 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
                   <SelectField id="link-type" label="Link type" value={linkDraft.link_type}
                     onChange={(event) => setLinkDraft((current) => ({ ...current, link_type: event.target.value, target_id: '' }))}
                     options={[{ value: 'learner', label: 'Learner account' }, { value: 'guardian', label: 'Guardian account' }]} />
-                  <Field id="link-user" label="Authenticated user ID" value={linkDraft.user_id}
+                  <Field id="link-user" label="Authenticated user UUID"
+                    hint="Use the full UUID from the authenticated account, not a name or email address."
+                    value={linkDraft.user_id}
                     onChange={(event) => setLinkDraft((current) => ({ ...current, user_id: event.target.value }))} />
                   {linkDraft.link_type === 'learner' ? (
                     <SelectField id="link-student" label="Learner" value={linkDraft.target_id}

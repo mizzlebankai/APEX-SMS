@@ -174,6 +174,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
         }
 
         const sessionResponse = await fetch(apiUrl('/api/me'), {
+          cache: 'no-store',
           headers: { authorization: `Bearer ${accessToken}` },
         })
         if (!sessionResponse.ok) {

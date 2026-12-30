@@ -40,6 +40,7 @@ test('protected user endpoint rejects requests without a bearer token', async ()
       message: 'A valid bearer token is required.',
     },
   })
+  assert.equal(response.headers.get('cache-control'), 'private, no-store')
 })
 
 test('school member management rejects requests without a bearer token', async () => {

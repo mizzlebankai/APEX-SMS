@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(18);
+select plan(20);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -183,6 +183,17 @@ select ok(
   ) is not null,
   'assigned teacher can save a draft attendance register'
 );
+select is(
+  (select recorded_count from public.attendance_report(
+    'd4040404-0404-4404-8404-040404040404',
+    'f7070707-0707-4707-8707-070707070707',
+    '08080808-0808-4808-8808-080808080808',
+    '09090909-0909-4909-8909-090909090909',
+    '2026-09-01', '2027-07-31'
+  )),
+  1::bigint,
+  'assigned teacher can view attendance totals for their class'
+);
 
 select throws_ok(
   $$select public.save_attendance_session(
@@ -269,6 +280,15 @@ select is(
   )),
   1::bigint,
   'attendance report returns one enrolled learner'
+);
+select is(
+  (select recorded_count from public.report_attendance_summary(
+    'd4040404-0404-4404-8404-040404040404',
+    'f7070707-0707-4707-8707-070707070707',
+    null, null, null, null
+  )),
+  1::bigint,
+  'school report includes attendance when class and date filters are blank'
 );
 
 select throws_ok(

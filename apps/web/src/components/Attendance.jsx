@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabaseClient } from '../lib/supabase.js'
+import { errorMessage } from '../lib/errorMessage.js'
 import {
   Badge,
   Button,
@@ -275,7 +276,7 @@ function Attendance({ viewableSchoolIds, entrySchoolIds, correctionSchoolIds, re
       await reloadData()
       return data
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Unable to save attendance.')
+      setError(errorMessage(saveError, 'Unable to save attendance.'))
     } finally {
       setIsSaving(false)
     }
@@ -302,7 +303,7 @@ function Attendance({ viewableSchoolIds, entrySchoolIds, correctionSchoolIds, re
       setNotice('Correction saved and audited.')
       await reloadData()
     } catch (correctionError) {
-      setError(correctionError instanceof Error ? correctionError.message : 'Unable to correct attendance.')
+      setError(errorMessage(correctionError, 'Unable to correct attendance.'))
     } finally {
       setIsSaving(false)
     }
@@ -323,14 +324,14 @@ function Attendance({ viewableSchoolIds, entrySchoolIds, correctionSchoolIds, re
       setReopenReason('')
       await reloadData()
     } catch (reopenError) {
-      setError(reopenError instanceof Error ? reopenError.message : 'Unable to reopen attendance.')
+      setError(errorMessage(reopenError, 'Unable to reopen attendance.'))
     } finally {
       setIsSaving(false)
     }
   }
 
   async function loadReport() {
-    if (!canReport && !canCorrect) return
+    if (!canReport && !canCorrect && !canEntry) return
     setIsSaving(true)
     setError('')
     try {
@@ -346,7 +347,7 @@ function Attendance({ viewableSchoolIds, entrySchoolIds, correctionSchoolIds, re
       if (requestError) throw requestError
       setReportRows(data || [])
     } catch (reportError) {
-      setError(reportError instanceof Error ? reportError.message : 'Unable to load attendance report.')
+      setError(errorMessage(reportError, 'Unable to load attendance report.'))
     } finally {
       setIsSaving(false)
     }
@@ -504,7 +505,10 @@ function Attendance({ viewableSchoolIds, entrySchoolIds, correctionSchoolIds, re
             <Tabs
               label="Attendance"
               selectedId={activeTab}
-              onChange={setActiveTab}
+              onChange={(tabId) => {
+                setActiveTab(tabId)
+                if (tabId === 'report') void loadReport()
+              }}
               tabs={[
                 {
                   id: 'entry',
@@ -617,7 +621,7 @@ function Attendance({ viewableSchoolIds, entrySchoolIds, correctionSchoolIds, re
                           <h3>Attendance report</h3>
                           <p>Totals for the selected academic year and class.</p>
                         </div>
-                        <Button busy={isSaving} onClick={loadReport} disabled={!canReport && !canCorrect}>
+                        <Button busy={isSaving} onClick={loadReport} disabled={!canReport && !canCorrect && !canEntry}>
                           Generate report
                         </Button>
                       </div>
