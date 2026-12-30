@@ -562,7 +562,7 @@ Exit checks:
 
 ### M13 - Pilot launch and learning loop
 
-Status: In progress. The hosted migration history matches the local migrations and API tests pass. The latest observed GitHub Actions database job failed in identity/RLS, attendance, finance, communication and reports tests; corrections are in the local working tree and need a CI rerun. Production schema lint reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`. Docker is unavailable locally, so database/RLS and restore verification depend on GitHub Actions or an isolated test environment. A pilot coordinator is identified; role-specific account access, monitoring ownership and school sign-off remain outstanding.
+Status: In progress. The hosted migration history matches the local migrations, and GitHub Actions run 16 passes both jobs, including all 8 database test files and 225 pgTAP assertions. Production schema lint still reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`; these need an approved disposition. Backup restoration, real-account acceptance, monitoring ownership and school sign-off remain outstanding. A pilot coordinator is identified.
 
 Deliverables:
 
