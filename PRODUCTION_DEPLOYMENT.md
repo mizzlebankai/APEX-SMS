@@ -63,6 +63,10 @@ different host, update `DEFAULT_PACKAGED_WEB_URL` in
 `apps/desktop/src/main.js` and rebuild. `APEX_SMS_WEB_URL` can override the URL
 at runtime; setting it only while building does not embed it in the installer.
 The installer requires an internet connection to reach the hosted application.
+Packaged desktop apps check the deployed page's JavaScript and stylesheet bundle
+every minute. When a changed bundle is published, the app offers to reload
+without interrupting unsaved work; choosing “Later” keeps the current session
+open. Reloading fetches the latest page without using the local cache.
 The NSIS installer registers an entry in Windows Installed Apps and adds an
 Uninstall APEX LABS SMS shortcut to the Start Menu.
 
