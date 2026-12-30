@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(61);
+select plan(62);
 
 select ok(
   has_function_privilege('authenticated', 'public.create_school(text, text, uuid)', 'execute')
@@ -152,7 +152,7 @@ values (
 );
 
 set local role authenticated;
-set local "request.jwt.claim.sub" = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+set local "request.jwt.claim.sub" = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 select is(
   (select count(*) from public.schools),
@@ -160,30 +160,31 @@ select is(
   'a member sees only their own school'
 );
 select is(
-  (select count(*) from public.schools where id = '22222222-2222-4222-8222-222222222222'),
+  (select count(*) from public.schools where id = '11111111-1111-4111-8111-111111111111'),
   0::bigint,
   'a member cannot read another school'
 );
 update public.schools
 set name = 'Compromised'
-where id = '22222222-2222-4222-8222-222222222222';
+where id = '11111111-1111-4111-8111-111111111111';
 
 reset role;
 select is(
-  (select name from public.schools where id = '22222222-2222-4222-8222-222222222222'),
-  'School B',
+  (select name from public.schools where id = '11111111-1111-4111-8111-111111111111'),
+  'School A',
   'a member cannot update another school'
 );
 set local role authenticated;
 select is(
-  (select count(*) from public.roles where school_id = '22222222-2222-4222-8222-222222222222'),
+  (select count(*) from public.roles where school_id = '11111111-1111-4111-8111-111111111111'),
   0::bigint,
   'a member cannot read another school roles'
 );
 select ok(
-  private.has_school_permission('11111111-1111-4111-8111-111111111111', 'members.manage'),
+  private.has_school_permission('22222222-2222-4222-8222-222222222222', 'members.manage'),
   'the system school administrator has school-scoped permissions'
 );
+set local "request.jwt.claim.sub" = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select ok(public.is_platform_admin(), 'the authenticated platform administrator can confirm their own status');
 select ok(
   public.has_school_permission('11111111-1111-4111-8111-111111111111', 'school.manage'),
@@ -642,10 +643,21 @@ select is(
 set local role authenticated;
 select is(
   (select count(*) from public.schools where slug = 'created-school'),
+  1::bigint,
+  'platform administrators can read schools after provisioning'
+);
+reset role;
+select is(
+  (
+    select count(*) from public.school_members
+    where school_id = (select id from public.schools where slug = 'created-school')
+      and user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  ),
   0::bigint,
-  'platform provisioning does not grant the platform administrator school data access'
+  'provisioning does not add the platform administrator as a school member'
 );
 
+set local role authenticated;
 set local "request.jwt.claim.sub" = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 select is(
   (select count(*) from public.schools where slug = 'created-school'),
