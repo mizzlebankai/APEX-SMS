@@ -4,10 +4,10 @@
 
 - [x] Hosted migrations through M12 are applied and appear in remote migration history.
 - [ ] `npx supabase db lint --linked` has no new M11 warning or error.
-- [x] M5-M11 pgTAP suites pass in GitHub Actions (run 16: all 8 database test files, 225 assertions).
+- [x] M5-M11 pgTAP suites pass in GitHub Actions (run 17: all 8 database test files).
 - [ ] A backup restoration has been completed in an isolated project.
 
-Current database verification: the linked APEX SMS production migration history matches all local migrations. GitHub Actions run 16 passed all database tests against its disposable Supabase stack; no fixtures ran against production. Schema lint still reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`. This environment lacks Docker, so a separate backup restore drill remains open.
+Current database verification: the linked APEX SMS production migration history matches all local migrations. GitHub Actions run 17 passed all database tests against its disposable Supabase stack; no fixtures ran against production. Schema lint still reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`. This environment lacks Docker, so a separate backup restore drill remains open.
 
 Pilot coordinator identified; role-specific test accounts, monitoring provider/owner, restore drill and school sign-off remain open.
 

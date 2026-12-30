@@ -504,7 +504,7 @@ Exit checks:
 
 ### M11 - Reports and hardening
 
-Status: Implemented in code; hosted migration history is synchronized. Database pgTAP execution, backup restoration and live pilot sign-off remain.
+Status: Implemented in code; hosted migration history is synchronized and database pgTAP execution passed in GitHub Actions run 17. Backup restoration and live pilot sign-off remain.
 
 Completed:
 
@@ -562,7 +562,7 @@ Exit checks:
 
 ### M13 - Pilot launch and learning loop
 
-Status: In progress. The hosted migration history matches the local migrations, and GitHub Actions run 16 passes both jobs, including all 8 database test files and 225 pgTAP assertions. Production schema lint still reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`; these need an approved disposition. Backup restoration, real-account acceptance, monitoring ownership and school sign-off remain outstanding. A pilot coordinator is identified.
+Status: In progress. The hosted migration history matches the local migrations, and GitHub Actions run 17 passes both jobs, including all 8 database test files. Production schema lint still reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`; these need an approved disposition. Backup restoration, real-account acceptance, monitoring ownership and school sign-off remain outstanding. A pilot coordinator is identified.
 
 Deliverables:
 
