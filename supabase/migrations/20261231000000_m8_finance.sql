@@ -20,6 +20,14 @@ begin
       (new.school_id, new.id, 'finance.adjust'),
       (new.school_id, new.id, 'finance.reverse')
     on conflict do nothing;
+  elsif new.is_system and new.key = 'bursar' then
+    insert into public.role_permissions (school_id, role_id, permission_key)
+    values
+      (new.school_id, new.id, 'finance.read'),
+      (new.school_id, new.id, 'finance.manage'),
+      (new.school_id, new.id, 'finance.adjust'),
+      (new.school_id, new.id, 'finance.reverse')
+    on conflict do nothing;
   end if;
   return new;
 end;
@@ -37,7 +45,7 @@ select role.school_id, role.id, permission.key
 from public.roles as role
 cross join public.permissions as permission
 where role.is_system
-  and role.key = 'school_admin'
+  and role.key in ('school_admin', 'bursar')
   and permission.key like 'finance.%'
 on conflict do nothing;
 

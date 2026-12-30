@@ -1,0 +1,19 @@
+{
+  "name": "APEX LABS School Management",
+  "short_name": "APEX SMS",
+  "description": "School operations, assessments, attendance and finance",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f8fb",
+  "theme_color": "#12324d",
+  "icons": [
+    {
+      "src": "./apex-labs-logo.jpeg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

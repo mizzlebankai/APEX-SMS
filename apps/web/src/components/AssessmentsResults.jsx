@@ -269,19 +269,25 @@ function AssessmentsResults({
   useEffect(() => {
     let active = true
     async function loadGrid() {
-      if (!selectedAssessmentId || !supabaseClient) {
+      if (!selectedSchoolId || !selectedYearId || !selectedClassSubjectId || !supabaseClient) {
         setLearners([])
         setMarkDrafts({})
         setIsLoadingGrid(false)
         return
       }
       setIsLoadingGrid(true)
-      const [learnerResult, markResult] = await Promise.all([
-        supabaseClient.rpc('list_assessment_learners', { p_assessment_id: selectedAssessmentId }),
-        supabaseClient.from('assessment_marks')
+      const learnerResult = selectedAssessmentId
+        ? await supabaseClient.rpc('list_assessment_learners', { p_assessment_id: selectedAssessmentId })
+        : await supabaseClient.rpc('list_class_subject_learners', {
+          p_school_id: selectedSchoolId,
+          p_academic_year_id: selectedYearId,
+          p_class_subject_id: selectedClassSubjectId,
+        })
+      const markResult = selectedAssessmentId
+        ? await supabaseClient.from('assessment_marks')
           .select('student_id, score, note').eq('school_id', selectedSchoolId)
-          .eq('assessment_id', selectedAssessmentId),
-      ])
+          .eq('assessment_id', selectedAssessmentId)
+        : { data: [], error: null }
       if (!active) return
       if (learnerResult.error || markResult.error) {
         setError(messageFor(learnerResult.error || markResult.error, 'Unable to load score-entry grid'))
@@ -302,7 +308,7 @@ function AssessmentsResults({
       }
     })
     return () => { active = false }
-  }, [selectedAssessmentId, selectedSchoolId, reloadKey])
+  }, [selectedAssessmentId, selectedSchoolId, selectedYearId, selectedClassSubjectId, reloadKey])
 
   async function runAction(action, successMessage) {
     setError('')
@@ -873,7 +879,11 @@ function AssessmentsResults({
                   Preview report card
                 </Button>
               </form>
-              {!selectedAssessment && <Feedback tone="info">Open an assessment for the selected class to load its enrolled learners.</Feedback>}
+              {!selectedClassSubjectId
+                ? <Feedback tone="info">Select a class and subject to load enrolled learners.</Feedback>
+                : learners.length === 0
+                  ? <Feedback tone="info">No active learners are enrolled in the selected class.</Feedback>
+                  : null}
               {reportCard.length > 0 && reportStudent && (
                 <section className="report-card-preview" aria-label="Printable report card">
                   <div className="report-card-heading">

@@ -71,6 +71,8 @@ npm run android:open
 
 Android Studio can build a debug APK, or use `npm run android:apk` on Windows. The APK is written to `android\app\build\outputs\apk\debug\app-debug.apk`. Password-reset and invitation links still use the web redirect flow; configure and verify Supabase redirects/deep links before relying on those flows in a mobile pilot.
 
+The web application also includes an installable PWA manifest and service worker. Android users can install it from a compatible browser when HTTPS is used, while the Capacitor project remains available for native APK builds.
+
 ## Continuous integration
 
 GitHub Actions runs the build, lint and API tests, then starts a disposable local Supabase stack on a hosted runner and runs the database/RLS tests. It requires Docker on the CI runner, but no Docker installation or Supabase project credentials on the developer machine. CI tests do not connect to the hosted APEX SMS project.
