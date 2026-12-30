@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(34);
+select plan(42);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -23,7 +23,10 @@ insert into auth.users (
    '{"provider":"email","providers":["email"]}', '{"full_name":"M9 Publisher"}', now(), now()),
   ('00000000-0000-0000-0000-000000000000', 'e4040404-0404-4404-8404-040404040404',
    'authenticated', 'authenticated', 'm9-outsider@example.test', '', now(),
-   '{"provider":"email","providers":["email"]}', '{"full_name":"M9 Outsider"}', now(), now());
+   '{"provider":"email","providers":["email"]}', '{"full_name":"M9 Outsider"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'f6060606-0606-4606-8606-060606060606',
+   'authenticated', 'authenticated', 'm9-learner@example.test', '', now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"M9 Learner"}', now(), now());
 
 insert into public.schools (id, name, slug)
 values ('f5050505-0505-4505-8505-050505050505', 'M9 School', 'm9-school');
@@ -103,6 +106,29 @@ insert into public.enrollments (
    '55555555-5555-4555-8555-555555555555', '77777777-7777-4777-8777-777777777777', '2026-09-01'),
   ('f5050505-0505-4505-8505-050505050505', '17171717-1717-4717-8717-171717171717',
    '55555555-5555-4555-8555-555555555555', '77777777-7777-4777-8777-777777777777', '2026-09-01');
+insert into public.attendance_sessions (
+  id, school_id, academic_year_id, class_level_id, attendance_date, status
+) values
+  ('26262626-2626-4626-8626-262626262626',
+   'f5050505-0505-4505-8505-050505050505', '55555555-5555-4555-8555-555555555555',
+   '77777777-7777-4777-8777-777777777777', '2026-09-02', 'finalized'),
+  ('27272727-2727-4727-8727-272727272727',
+   'f5050505-0505-4505-8505-050505050505', '55555555-5555-4555-8555-555555555555',
+   '77777777-7777-4777-8777-777777777777', '2026-09-03', 'finalized'),
+  ('28282828-2828-4828-8828-282828282828',
+   'f5050505-0505-4505-8505-050505050505', '55555555-5555-4555-8555-555555555555',
+   '77777777-7777-4777-8777-777777777777', '2026-09-04', 'draft');
+insert into public.attendance_records (school_id, session_id, student_id, status)
+values
+  ('f5050505-0505-4505-8505-050505050505',
+   '26262626-2626-4626-8626-262626262626',
+   '16161616-1616-4616-8616-161616161616', 'present'),
+  ('f5050505-0505-4505-8505-050505050505',
+   '27272727-2727-4727-8727-272727272727',
+   '16161616-1616-4616-8616-161616161616', 'late'),
+  ('f5050505-0505-4505-8505-050505050505',
+   '28282828-2828-4828-8828-282828282828',
+   '16161616-1616-4616-8616-161616161616', 'absent');
 
 insert into public.grading_schemes (id, school_id, name, maximum_score, is_default)
 values ('18181818-1818-4818-8818-181818181818',
@@ -146,6 +172,8 @@ select ok(
   and not has_table_privilege('authenticated', 'public.assessment_audit_history', 'update')
   and has_function_privilege('authenticated', 'public.save_assessment_marks(uuid,integer,jsonb)', 'execute')
   and has_function_privilege('authenticated', 'public.get_student_report_card(uuid,uuid,uuid,uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.get_student_term_attendance(uuid,uuid,uuid,uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.list_student_report_periods(uuid,uuid)', 'execute')
   and not has_function_privilege('anon', 'public.publish_assessment(uuid)', 'execute'),
   'assessment data is readable only through RLS and mutations use authenticated RPCs'
 );
@@ -388,6 +416,88 @@ select throws_ok(
   '42501',
   'Published report-card access is required.',
   'unassigned members cannot read published report cards'
+);
+set local "request.jwt.claim.sub" = 'a9090909-0909-4909-8909-090909090909';
+select ok(
+  public.link_portal_user(
+    'f5050505-0505-4505-8505-050505050505',
+    'f6060606-0606-4606-8606-060606060606',
+    'learner',
+    '16161616-1616-4616-8616-161616161616',
+    null
+  ) is not null,
+  'administrator can link a learner portal account for report access'
+);
+set local "request.jwt.claim.sub" = 'f6060606-0606-4606-8606-060606060606';
+select is(
+  (select count(*) from public.list_student_report_periods(
+    'f5050505-0505-4505-8505-050505050505',
+    '16161616-1616-4616-8616-161616161616'
+  )),
+  1::bigint,
+  'linked learner can see enrolled report periods without school membership'
+);
+select is(
+  (select score from public.get_student_report_card(
+    'f5050505-0505-4505-8505-050505050505',
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '16161616-1616-4616-8616-161616161616'
+  )),
+  86::numeric,
+  'linked learner can read their own published result'
+);
+select is(
+  (select school_days from public.get_student_term_attendance(
+    'f5050505-0505-4505-8505-050505050505',
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '16161616-1616-4616-8616-161616161616'
+  )),
+  2::bigint,
+  'term report counts finalized attendance days and excludes drafts'
+);
+select is(
+  (select late_count from public.get_student_term_attendance(
+    'f5050505-0505-4505-8505-050505050505',
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '16161616-1616-4616-8616-161616161616'
+  )),
+  1::bigint,
+  'term report separates late attendance records'
+);
+select is(
+  (select absent_count from public.get_student_term_attendance(
+    'f5050505-0505-4505-8505-050505050505',
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '16161616-1616-4616-8616-161616161616'
+  )),
+  0::bigint,
+  'draft attendance records are excluded from term status totals'
+);
+select throws_ok(
+  $$select * from public.get_student_term_attendance(
+    'f5050505-0505-4505-8505-050505050505',
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '17171717-1717-4717-8717-171717171717'
+  )$$,
+  '42501',
+  'Linked learner or attendance report access is required.',
+  'linked learner cannot read another learner’s attendance report'
+);
+select throws_ok(
+  $$select * from public.get_student_report_card(
+    'f5050505-0505-4505-8505-050505050505',
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '17171717-1717-4717-8717-171717171717'
+  )$$,
+  '42501',
+  'Published report-card access is required.',
+  'linked learner cannot read another learner’s report card'
 );
 set local "request.jwt.claim.sub" = 'd3030303-0303-4303-8303-030303030303';
 select ok(

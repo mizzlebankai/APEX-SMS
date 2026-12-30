@@ -26,11 +26,114 @@
   font-weight: 700;
   letter-spacing: 0.1em;
 }
-.portal-context-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.portal-context-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .portal-context-card { display: grid; gap: 0.35rem; padding: 1rem; }
 .portal-context-card strong { color: var(--sms-text); }
 .portal-context-card span,
 .portal-context-card small { color: var(--sms-muted); }
+.portal-context-card .ui-button { justify-self: start; margin-top: 0.5rem; }
+.portal-results-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+  gap: 0.85rem;
+}
+.portal-results-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border-radius: var(--sms-shape-small);
+  background: var(--sms-surface-container);
+  color: var(--sms-muted);
+  padding: 0.85rem 1rem;
+}
+.portal-results-summary strong { color: var(--sms-text); }
+.portal-attendance-card {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  border: 1px solid var(--sms-outline);
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-surface);
+  padding: 1rem;
+}
+.portal-attendance-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.portal-attendance-heading h3 {
+  margin: 0;
+  color: var(--sms-navy);
+  font-size: 1rem;
+}
+.portal-attendance-total {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sms-primary) 9%, var(--sms-surface));
+  color: var(--sms-primary);
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+}
+.portal-attendance-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: 0.65rem;
+}
+.portal-attendance-count {
+  display: grid;
+  gap: 0.3rem;
+  border-radius: var(--sms-shape-small);
+  background: var(--sms-surface-container);
+  padding: 0.7rem 0.8rem;
+}
+.portal-attendance-count span,
+.portal-attendance-empty { color: var(--sms-muted); }
+.portal-attendance-count strong { color: var(--sms-text); font-size: 1.15rem; }
+.portal-attendance-empty { margin: 0; font-size: 0.88rem; }
+.portal-message-list { display: grid; gap: 0.85rem; }
+.portal-message-card {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  border: 1px solid var(--sms-outline);
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-surface);
+  padding: 1rem;
+}
+.portal-message-heading,
+.portal-message-footer,
+.portal-notification-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.portal-message-heading h3 {
+  margin: 0;
+  color: var(--sms-navy);
+  font-size: 1rem;
+}
+.portal-message-body {
+  margin: 0;
+  color: var(--sms-text);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.portal-message-footer {
+  color: var(--sms-muted);
+  font-size: 0.8rem;
+}
+.portal-notification-card.is-unread {
+  border-color: color-mix(in srgb, var(--sms-primary) 40%, var(--sms-outline));
+  background: color-mix(in srgb, var(--sms-primary) 5%, var(--sms-surface));
+}
+.portal-notification-filters { justify-content: flex-start; }
 .announcement-form {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   align-items: end;
@@ -55,3 +158,9 @@
 }
 .portals-actions { grid-column: 1 / -1; justify-content: flex-end; }
 .portals-provider-note { margin-top: 0.5rem; }
+
+@media (max-width: 560px) {
+  .portal-message-card { padding: 0.85rem; }
+  .portal-message-footer { align-items: flex-start; }
+  .portal-results-summary { align-items: flex-start; flex-direction: column; }
+}
