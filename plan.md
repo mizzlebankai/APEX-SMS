@@ -504,7 +504,7 @@ Exit checks:
 
 ### M11 - Reports and hardening
 
-Status: Implemented in code; hosted migration, pgTAP execution and live pilot sign-off remain.
+Status: Implemented in code; hosted migration history is synchronized and database pgTAP execution passed in GitHub Actions run 17. Backup restoration and live pilot sign-off remain.
 
 Completed:
 
@@ -559,6 +559,27 @@ Exit checks:
 - Pilot school completes acceptance testing
 - Desktop and web connect to the same production services
 - Documentation and support handoff are complete
+
+### M13 - Pilot launch and learning loop
+
+Status: In progress. The hosted migration history matches the local migrations, and GitHub Actions run 17 passes both jobs, including all 8 database test files. Production schema lint still reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`; these need an approved disposition. Backup restoration, real-account acceptance, monitoring ownership and school sign-off remain outstanding. A pilot coordinator is identified.
+
+Deliverables:
+
+- Resolve or explicitly disposition the production schema lint error and warning.
+- Run the database/RLS suites in local Supabase or CI and retain the results.
+- Restore a current backup into an isolated project and complete the documented smoke checks.
+- Walk through the pilot acceptance scenarios with school-specific administrator, teacher, bursar, guardian and learner accounts.
+- Confirm production web/desktop access, cross-school isolation, responsive behavior and critical workflows.
+- Assign an operational owner for uptime/API alerts and support escalation.
+- Capture pilot feedback and review prioritized fixes on a regular cadence.
+
+Exit checks:
+
+- Required database/RLS tests pass and the schema lint findings have an approved disposition.
+- A backup restore and post-restore smoke test are demonstrated in an isolated project.
+- The pilot school signs off on its agreed workflows; no unresolved critical access or financial-integrity defects remain.
+- Production monitoring and support owners are named, and pilot feedback is being tracked.
 
 ## 9. UI Build Sequence
 
