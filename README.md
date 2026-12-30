@@ -56,6 +56,21 @@ npm run dev:web
 
 The web application is served by Vite. Requests to `/api` are proxied to the local Express API on port `3001`.
 
+## Android APK
+
+The React/Vite app is packaged for Android with Capacitor. Install Android Studio with the Android SDK and a supported JDK before building the APK. Capacitor bundles `apps/web/dist`; it does not load the app from a remote development server.
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `apps/web/.env.local`. Also set `VITE_API_URL` to the HTTPS origin that serves this app's `/api` routes (the deployed Vercel web origin when using the hosted API); the Android WebView cannot use the web-only relative `/api` fallback. The Supabase anon key is public; never include the service-role key in the app.
+
+Build and open the native project:
+
+```powershell
+npm run android:sync
+npm run android:open
+```
+
+Android Studio can build a debug APK, or use `npm run android:apk` on Windows. The APK is written to `android\app\build\outputs\apk\debug\app-debug.apk`. Password-reset and invitation links still use the web redirect flow; configure and verify Supabase redirects/deep links before relying on those flows in a mobile pilot.
+
 ## Continuous integration
 
 GitHub Actions runs the build, lint and API tests, then starts a disposable local Supabase stack on a hosted runner and runs the database/RLS tests. It requires Docker on the CI runner, but no Docker installation or Supabase project credentials on the developer machine. CI tests do not connect to the hosted APEX SMS project.

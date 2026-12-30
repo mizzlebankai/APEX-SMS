@@ -1,0 +1,53 @@
+:where(.quarter-turn-spinner-mount) {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+.tw-quarter-turn-spinner {
+  position: relative;
+  width: min(100%, var(--indicator-width));
+  aspect-ratio: var(--indicator-ratio);
+  container-type: inline-size;
+  margin: auto;
+  color: var(--indicator-ink);
+}
+.quarter-turn-spinner-mount > .tw-quarter-turn-spinner {
+  width: min(var(--indicator-width), 92cqw, calc(88cqh * var(--indicator-ratio)));
+}
+.tw-quarter-turn-spinner canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tw-quarter-turn-spinner .indicator-readout {
+  position: absolute;
+  inset: 50% 5% auto;
+  transform: translateY(-50%);
+  font-size: 8.2cqw;
+
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.tw-quarter-turn-spinner .indicator-fallback {
+  display: none;
+}
+.tw-quarter-turn-spinner[data-text-fallback] :is(canvas, .indicator-readout) {
+  display: none;
+}
+.tw-quarter-turn-spinner[data-text-fallback] .indicator-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: currentColor;
+  font: 600 1rem system-ui;
+}

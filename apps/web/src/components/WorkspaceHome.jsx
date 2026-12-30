@@ -696,7 +696,9 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
 
   function selectSection(section) {
     setActiveSection(section)
-    closeNavigation()
+    if (isNavigationOpen) {
+      closeNavigation()
+    }
   }
 
   const isOverview = activeSection === 'overview'
@@ -728,7 +730,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
       >
         <div className="workspace-sidebar-header">
           <a className="workspace-brand" href="/" aria-label="APEX LABS workspace overview">
-            <span className="brand-mark" aria-hidden="true">A</span>
+            <img className="brand-mark" src="/apex-labs-logo.jpeg" alt="" />
             <span>
               <strong>APEX LABS</strong>
               <small>School Management</small>
@@ -780,7 +782,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
         </nav>
 
         <div className="sidebar-footer">
-          <span className="sidebar-footer-mark" aria-hidden="true">A</span>
+          <img className="sidebar-footer-mark" src="/apex-labs-logo.jpeg" alt="" />
           <span>
             <strong>APEX LABS SMS</strong>
             <small>Secure school workspace</small>
@@ -803,9 +805,17 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
               <span aria-hidden="true">Menu</span>
             </button>
             <nav className="breadcrumbs" aria-label="Breadcrumb">
-              <span>Workspace</span>
+              <button type="button" onClick={() => selectSection('overview')}>
+                Workspace
+              </button>
               <span className="breadcrumb-separator" aria-hidden="true">/</span>
-              <span aria-current="page">{activeItem?.label}</span>
+              <button
+                type="button"
+                aria-current="page"
+                onClick={() => selectSection(activeSection)}
+              >
+                {activeItem?.label}
+              </button>
             </nav>
           </div>
 
@@ -1052,7 +1062,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
             />
           ) : (
             <section className="coming-soon-card" aria-labelledby="coming-soon-title">
-              <span className="coming-soon-mark" aria-hidden="true">A</span>
+              <img className="coming-soon-mark" src="/apex-labs-logo.jpeg" alt="" />
               <h2 id="coming-soon-title">This section is coming soon</h2>
               <p>
                 The shared workspace foundation is in progress. This section

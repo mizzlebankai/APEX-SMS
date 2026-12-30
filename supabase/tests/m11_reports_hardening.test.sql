@@ -38,10 +38,10 @@ values('99000000-0000-4000-8000-000000000009','33000000-0000-4000-8000-000000000
 insert into public.enrollments(school_id,student_id,academic_year_id,class_level_id,status,starts_on)
 values('33000000-0000-4000-8000-000000000003','77000000-0000-4000-8000-000000000007','88000000-0000-4000-8000-000000000008','99000000-0000-4000-8000-000000000009','enrolled','2026-09-01');
 
-select has_function_privilege('authenticated','public.report_student_directory(uuid,text,integer,integer)','execute');
-select has_function_privilege('authenticated','public.report_fee_balances(uuid,uuid,integer,integer)','execute');
-select has_function_privilege('authenticated','public.report_academic_summary(uuid,uuid,uuid,integer,integer)','execute');
-select has_function_privilege('authenticated','public.list_audit_reports(uuid,integer,integer)','execute');
+select ok(has_function_privilege('authenticated','public.report_student_directory(uuid,text,integer,integer)','execute'),'authenticated users can invoke the student report');
+select ok(has_function_privilege('authenticated','public.report_fee_balances(uuid,uuid,integer,integer)','execute'),'authenticated users can invoke the fee report');
+select ok(has_function_privilege('authenticated','public.report_academic_summary(uuid,uuid,uuid,integer,integer)','execute'),'authenticated users can invoke the academic report');
+select ok(has_function_privilege('authenticated','public.list_audit_reports(uuid,integer,integer)','execute'),'authenticated users can invoke the audit report');
 select is((select count(*) from public.permissions where key in ('reports.read','reports.export')),2::bigint,'M11 report permissions are registered');
 select is((select count(*) from public.role_permissions where school_id='33000000-0000-4000-8000-000000000003' and permission_key in ('reports.read','reports.export','audit.read')),3::bigint,'school administrator receives M11 report permissions');
 

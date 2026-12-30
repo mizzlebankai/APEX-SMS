@@ -1,10 +1,12 @@
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .workspace-shell {
   display: grid;
   min-height: 100vh;
+  min-height: 100dvh;
   grid-template-columns: 17rem minmax(0, 1fr);
   background:
     radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--sms-tertiary-container) 36%, transparent), transparent 36rem),
@@ -14,14 +16,14 @@
 
 .workspace-shell[data-theme='dark'] {
   color-scheme: dark;
-  --sms-primary: #c7bdff;
-  --sms-on-primary: #302080;
-  --sms-primary-container: #4032a5;
-  --sms-on-primary-container: #e8e1ff;
-  --sms-secondary: #a1d0c5;
-  --sms-secondary-container: #205047;
-  --sms-tertiary: #ffb2c0;
-  --sms-tertiary-container: #7f2940;
+  --sms-primary: #66c9e8;
+  --sms-on-primary: #063a4f;
+  --sms-primary-container: #174b63;
+  --sms-on-primary-container: #d3f3ff;
+  --sms-secondary: #ffc778;
+  --sms-secondary-container: #62451c;
+  --sms-tertiary: #9dc7e8;
+  --sms-tertiary-container: #284c70;
   --sms-error: #ffb4ab;
   --sms-error-container: #93000a;
   --sms-warning: #f2cf72;
@@ -47,10 +49,11 @@
   position: sticky;
   top: 0;
   display: flex;
-  height: 100vh;
-  min-height: 38rem;
+  height: 100dvh;
+  min-height: 0;
   flex-direction: column;
   padding: 1.35rem 0.85rem 1rem;
+  overflow: hidden;
   border-right: 1px solid var(--sms-border);
   background: color-mix(in srgb, var(--sms-surface-container) 78%, var(--sms-surface));
   visibility: visible;
@@ -113,15 +116,13 @@
 
 .brand-mark {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 3.25rem;
+  height: 3.25rem;
   flex: 0 0 auto;
-  place-items: center;
-  border-radius: 1.05rem 1.05rem 1.05rem 0.4rem;
-  background: var(--sms-primary);
-  color: var(--sms-on-primary);
-  font-size: 1.15rem;
-  font-weight: 700;
+  object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--sms-primary) 28%, var(--sms-border));
+  border-radius: 0.85rem;
+  background: #12324d;
 }
 
 .workspace-scope {
@@ -156,7 +157,15 @@
 
 .workspace-navigation {
   display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-content: start;
   gap: 1.1rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--sms-outline) transparent;
+  scrollbar-width: thin;
 }
 
 .navigation-group {
@@ -222,12 +231,10 @@
   display: grid;
   width: 2rem;
   height: 2rem;
-  place-items: center;
+  object-fit: cover;
   border: 1px solid var(--sms-border);
   border-radius: 0.6rem;
-  color: var(--sms-blue);
-  font-size: 0.85rem;
-  font-weight: 700;
+  background: #12324d;
 }
 
 .sidebar-footer strong,
@@ -283,11 +290,30 @@
   white-space: nowrap;
 }
 
+.breadcrumbs button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.breadcrumbs button:hover {
+  color: var(--sms-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .breadcrumbs [aria-current='page'] {
   overflow: hidden;
   color: var(--sms-text);
   font-weight: 600;
   text-overflow: ellipsis;
+}
+
+.breadcrumbs button[aria-current='page'] {
+  cursor: pointer;
 }
 
 .breadcrumb-separator {
@@ -370,6 +396,7 @@
 .workspace-content {
   width: min(100%, 90rem);
   min-height: calc(100vh - 4.5rem);
+  min-height: calc(100dvh - 4.5rem);
   margin: 0 auto;
   padding: clamp(1.5rem, 4vw, 3.5rem);
 }
@@ -554,11 +581,9 @@
   width: 2.75rem;
   height: 2.75rem;
   margin-bottom: 1rem;
-  place-items: center;
+  object-fit: cover;
   border-radius: 1rem 1rem 1rem 0.3rem;
-  background: var(--sms-tertiary-container);
-  color: var(--sms-tertiary);
-  font-weight: 700;
+  background: #12324d;
 }
 
 .coming-soon-card > p {
@@ -685,6 +710,7 @@
 
   .workspace-content {
     min-height: calc(100vh - 4rem);
+    min-height: calc(100dvh - 4rem);
     padding: 2rem 1rem;
   }
 }

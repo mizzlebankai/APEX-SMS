@@ -1,5 +1,16 @@
 import { useEffect, useId, useRef } from 'react'
+import { QuarterTurnSpinner } from '../../../../assets/01-quarter-turn-spinner-react/adapters/react/QuarterTurnSpinner.js'
+import spinnerOptions from '../../../../assets/01-quarter-turn-spinner-react/quarter-turn-spinner.options.js'
 import './ui.css'
+
+const loadingSpinnerOptions = Object.freeze({
+  ...spinnerOptions,
+  size: 48,
+  weight: 6,
+  ink: '#087ca7',
+  accent: '#f29f38',
+  period: 1.5,
+})
 
 export function Button({
   variant = 'primary',
@@ -127,7 +138,11 @@ export function LoadingState({ message = 'Loading', className = '' }) {
       role="status"
       aria-live="polite"
     >
-      <span className="ui-loading-spinner" aria-hidden="true" />
+      <QuarterTurnSpinner
+        className="quarter-turn-spinner-mount ui-loading-indicator"
+        options={loadingSpinnerOptions}
+        aria-hidden="true"
+      />
       <span>{message}</span>
     </div>
   )

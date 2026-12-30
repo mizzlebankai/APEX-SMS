@@ -9,7 +9,8 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     autoHideMenuBar: true,
-    backgroundColor: '#f4f7f8',
+    title: 'APEX LABS SMS',
+    backgroundColor: '#12324d',
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

@@ -504,7 +504,7 @@ Exit checks:
 
 ### M11 - Reports and hardening
 
-Status: Implemented in code; hosted migration, pgTAP execution and live pilot sign-off remain.
+Status: Implemented in code; hosted migration history is synchronized. Database pgTAP execution, backup restoration and live pilot sign-off remain.
 
 Completed:
 
@@ -559,6 +559,27 @@ Exit checks:
 - Pilot school completes acceptance testing
 - Desktop and web connect to the same production services
 - Documentation and support handoff are complete
+
+### M13 - Pilot launch and learning loop
+
+Status: In progress. The hosted migration history matches the local migrations and API tests pass. The latest observed GitHub Actions database job failed in identity/RLS, attendance, finance, communication and reports tests; corrections are in the local working tree and need a CI rerun. Production schema lint reports an error in `extensions.apply_pg_net_grants` and a warning in `public.post_fee_adjustment`. Docker is unavailable locally, so database/RLS and restore verification depend on GitHub Actions or an isolated test environment. A pilot coordinator is identified; role-specific account access, monitoring ownership and school sign-off remain outstanding.
+
+Deliverables:
+
+- Resolve or explicitly disposition the production schema lint error and warning.
+- Run the database/RLS suites in local Supabase or CI and retain the results.
+- Restore a current backup into an isolated project and complete the documented smoke checks.
+- Walk through the pilot acceptance scenarios with school-specific administrator, teacher, bursar, guardian and learner accounts.
+- Confirm production web/desktop access, cross-school isolation, responsive behavior and critical workflows.
+- Assign an operational owner for uptime/API alerts and support escalation.
+- Capture pilot feedback and review prioritized fixes on a regular cadence.
+
+Exit checks:
+
+- Required database/RLS tests pass and the schema lint findings have an approved disposition.
+- A backup restore and post-restore smoke test are demonstrated in an isolated project.
+- The pilot school signs off on its agreed workflows; no unresolved critical access or financial-integrity defects remain.
+- Production monitoring and support owners are named, and pilot feedback is being tracked.
 
 ## 9. UI Build Sequence
 

@@ -62,14 +62,14 @@ values (
   '08080808-0808-4808-8808-080808080808',
   'e3030303-0303-4303-8303-030303030303', 'Primary 1', 1
 );
-insert into public.class_streams (id, school_id, class_level_id, name)
+insert into public.class_streams (id, school_id, class_level_id, name, position)
 values
   ('09090909-0909-4909-8909-090909090909',
    'e3030303-0303-4303-8303-030303030303',
-   '08080808-0808-4808-8808-080808080808', 'A'),
+   '08080808-0808-4808-8808-080808080808', 'A', 1),
   ('10101010-1010-4010-8010-101010101010',
    'e3030303-0303-4303-8303-030303030303',
-   '08080808-0808-4808-8808-080808080808', 'B');
+   '08080808-0808-4808-8808-080808080808', 'B', 2);
 
 insert into public.applicants (id, school_id, first_name, last_name, guardian_name, status)
 values

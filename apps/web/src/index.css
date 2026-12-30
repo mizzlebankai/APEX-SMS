@@ -7,25 +7,25 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --sms-primary: #5546c7;
+  --sms-primary: #087ca7;
   --sms-on-primary: #fff;
-  --sms-primary-container: #e8e1ff;
-  --sms-on-primary-container: #25106f;
-  --sms-secondary: #376a61;
-  --sms-secondary-container: #bcece1;
-  --sms-tertiary: #a34058;
-  --sms-tertiary-container: #ffd9df;
+  --sms-primary-container: #c7efff;
+  --sms-on-primary-container: #003c55;
+  --sms-secondary: #f29f38;
+  --sms-secondary-container: #ffe1b8;
+  --sms-tertiary: #153b63;
+  --sms-tertiary-container: #d3e3f1;
   --sms-error: #ba1a1a;
   --sms-error-container: #ffdad6;
   --sms-warning: #795900;
   --sms-success: #246b4b;
-  --sms-navy: #302b42;
+  --sms-navy: #12324d;
   --sms-blue: var(--sms-primary);
-  --sms-teal: #3f8277;
-  --sms-teal-strong: #275e55;
+  --sms-teal: #087ca7;
+  --sms-teal-strong: #075c7a;
   --sms-primary-bg: var(--sms-primary);
-  --sms-primary-hover: #4032a5;
-  --sms-canvas: #f7f5fc;
+  --sms-primary-hover: #066987;
+  --sms-canvas: #f4f8fb;
   --sms-surface: #fff;
   --sms-surface-subtle: #f0eef7;
   --sms-surface-container: #eeecf4;
@@ -45,6 +45,7 @@
 body {
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--sms-canvas);
   color: var(--sms-text);

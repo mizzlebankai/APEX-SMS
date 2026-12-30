@@ -89,7 +89,7 @@ function AuthPage({ mode, onModeChange, authError, onAuthError }) {
     <main className="auth-page">
       <section className="auth-card card" aria-labelledby="auth-title">
         <div className="auth-brand">
-          <span className="brand-mark" aria-hidden="true">A</span>
+          <img className="brand-mark" src="/apex-labs-logo.jpeg" alt="" />
           <span>
             <strong>APEX LABS</strong>
             <small>School Management</small>

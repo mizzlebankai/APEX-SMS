@@ -28,13 +28,11 @@
   font-size: 0.9rem;
 }
 
-.ui-loading-spinner {
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid var(--sms-border);
-  border-top-color: var(--sms-blue);
-  border-radius: 50%;
-  animation: ui-spin 700ms linear infinite;
+.ui-loading-indicator {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  overflow: hidden;
 }
 
 .ui-button:not(:disabled) {
@@ -454,7 +452,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-loading-spinner,
   .ui-button-spinner,
   .ui-button,
   .ui-table tbody tr,

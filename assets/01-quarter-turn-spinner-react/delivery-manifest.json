@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "kind": "delivery-package",
+  "id": "quarter-turn-spinner",
+  "templateId": "TPL-0327",
+  "title": "Quarter Turn Spinner",
+  "version": "0.1.0-prototype.1",
+  "status": "pre-commerce prototype",
+  "deliveryTarget": "react",
+  "entry": "adapters/react/QuarterTurnSpinner.js",
+  "canonicalEntry": "src/quarter-turn-spinner.js",
+  "configuration": "src/configuration.js",
+  "stylesheet": "src/styles.css",
+  "adapter": {
+    "id": "react",
+    "entry": "adapters/react/QuarterTurnSpinner.js"
+  },
+  "dependencies": [],
+  "hostDependencies": [
+    "react",
+    "react-dom"
+  ],
+  "lifecycle": [
+    "mountQuarterTurnSpinner",
+    "ready",
+    "update",
+    "pause",
+    "play",
+    "togglePause",
+    "setProgress",
+    "getState",
+    "destroy"
+  ],
+  "package": {
+    "archive": "quarter-turn-spinner-react-0.1.0-prototype.1.zip",
+    "root": "quarter-turn-spinner-react-0.1.0-prototype.1",
+    "install": "INSTALL.md",
+    "include": [
+      "CUSTOMIZATION.md",
+      "INSTALL.md",
+      "MEDIA_PROVENANCE.md",
+      "README.md",
+      "THIRD_PARTY_NOTICES.md",
+      "WEBSITE-USE.md",
+      "adapters/react/QuarterTurnSpinner.js",
+      "delivery-manifest.json",
+      "src/artwork.js",
+      "src/configuration.js",
+      "src/indicator-contract.js",
+      "src/indicator-drawing.js",
+      "src/indicator-runtime.js",
+      "src/quarter-turn-spinner.js",
+      "src/styles.css"
+    ]
+  }
+}

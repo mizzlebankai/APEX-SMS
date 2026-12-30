@@ -1,0 +1,8 @@
+{
+  "appId": "com.apexlabs.sms",
+  "appName": "APEX LABS School Management",
+  "webDir": "apps/web/dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
