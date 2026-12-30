@@ -7,6 +7,7 @@ import Attendance from './Attendance.jsx'
 import FeesPayments from './FeesPayments.jsx'
 import AssessmentsResults from './AssessmentsResults.jsx'
 import PortalsCommunication from './PortalsCommunication.jsx'
+import StudentOverviewPage from './StudentOverviewPage.jsx'
 import Reports from './Reports.jsx'
 import { supabaseClient } from '../lib/supabase.js'
 import { apiUrl } from '../lib/api.js'
@@ -45,7 +46,7 @@ const accessChecks = [
   { id: 'recovery', label: 'Password recovery', status: 'Confirmed', tone: 'success' },
 ]
 
-function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut }) {
+function WorkspaceHome({ userEmail, userName, userId, accessToken, authError, onSignOut }) {
   const [apiStatus, setApiStatus] = useState('Checking API')
   const [schoolAccess, setSchoolAccess] = useState({
     isLoading: true,
@@ -79,10 +80,12 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
     viewableReportSchoolIds: [],
     viewableAuditSchoolIds: [],
     linkedPortalContextCount: 0,
+    portalContexts: [],
     error: '',
   })
   const [activeSection, setActiveSection] = useState('overview')
   const [activeTab, setActiveTab] = useState('workspace')
+  const [portalInitialTab, setPortalInitialTab] = useState('portal')
   const [accessFilter, setAccessFilter] = useState('all')
   const [isNavigationOpen, setIsNavigationOpen] = useState(false)
   const [theme, setTheme] = useState(
@@ -108,6 +111,18 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
     && (canReadStaffAcademics || canReadAttendance || canReadAssessments)
   const isPortalUser = !isSchoolAdministrator && !isTeacher
     && schoolAccess.linkedPortalContextCount > 0
+  const activePortalContext = schoolAccess.portalContexts[0]
+  const portalRoleLabel = schoolAccess.portalContexts.some((context) => context.relationship === 'guardian')
+    ? schoolAccess.portalContexts.some((context) => context.relationship === 'learner')
+      ? 'Learner and guardian'
+      : 'Guardian'
+    : 'Learner'
+  const signedInName = userName?.trim()
+    || activePortalContext?.guardian_name
+    || [activePortalContext?.student_first_name, activePortalContext?.student_last_name].filter(Boolean).join(' ')
+    || userEmail?.split('@')[0]
+    || 'Account'
+  const userInitials = signedInName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const workspaceRoleTitle = schoolAccess.isPlatformAdmin
     ? 'Platform administrator'
     : isSchoolAdministrator
@@ -241,6 +256,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           viewableReportSchoolIds: [],
           viewableAuditSchoolIds: [],
           linkedPortalContextCount: 0,
+          portalContexts: [],
           error: 'Supabase is not configured.',
         })
         return
@@ -602,6 +618,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
             viewableReportSchoolIds,
             viewableAuditSchoolIds,
             linkedPortalContextCount: portalContexts.length,
+            portalContexts,
             error: '',
           })
         }
@@ -639,6 +656,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
             viewableReportSchoolIds: [],
             viewableAuditSchoolIds: [],
             linkedPortalContextCount: 0,
+            portalContexts: [],
             error: error instanceof Error ? error.message : 'Unable to verify school permissions.',
           })
         }
@@ -702,6 +720,11 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
     }
   }
 
+  function navigateFromOverview(section, tab) {
+    if (tab) setPortalInitialTab(tab)
+    selectSection(section)
+  }
+
   const isOverview = activeSection === 'overview'
   const filteredAccessChecks = resolvedAccessChecks.filter(
     (check) => accessFilter === 'all' || check.tone === accessFilter,
@@ -753,7 +776,9 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           <span className="workspace-scope-label">CURRENT WORKSPACE</span>
           <strong>{workspaceRoleTitle}</strong>
           <small>
-            {isSchoolAdministrator
+            {isPortalUser && activePortalContext
+              ? `${activePortalContext.school_name} · ${activePortalContext.student_first_name} ${activePortalContext.student_last_name}`
+              : isSchoolAdministrator
               ? 'School operations and administration'
               : isTeacher
                 ? 'Assigned classes and teaching tools'
@@ -832,20 +857,31 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
             <button
               className="theme-toggle"
               type="button"
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              aria-pressed={theme === 'dark'}
+              aria-label={`${theme === 'dark' ? 'Dark' : 'Light'} mode is active; switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             >
-              {theme === 'dark' ? 'Light' : 'Dark'}
+              <span aria-hidden="true">{theme === 'dark' ? '☾' : '☼'}</span>
+              {theme === 'dark' ? 'Dark mode' : 'Light mode'}
             </button>
-            <span className="user-email" title={userEmail}>{userEmail}</span>
-            <button className="sign-out-button" type="button" onClick={onSignOut}>
-              Sign out
-            </button>
+            <details className="topbar-profile">
+              <summary aria-label={`Account menu for ${signedInName}, ${isPortalUser ? portalRoleLabel : workspaceRoleTitle}`}>
+                <span className="topbar-avatar" aria-hidden="true">{userInitials}</span>
+                <span className="topbar-profile-name">
+                  <strong>{signedInName}</strong>
+                  <small>{isPortalUser ? portalRoleLabel : workspaceRoleTitle}</small>
+                </span>
+              </summary>
+              <div className="topbar-profile-menu">
+                <span>{userEmail}</span>
+                <button className="sign-out-button" type="button" onClick={onSignOut}>Sign out</button>
+              </div>
+            </details>
           </div>
         </header>
 
         <main className="workspace-content">
-          <div className="page-heading">
+          {!(isOverview && isPortalUser) && <div className="page-heading">
             <p className="eyebrow">{workspaceRoleTitle}</p>
             <h1>{isOverview ? workspaceRoleTitle : activeItem?.label}</h1>
             <p>
@@ -879,7 +915,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
                               : 'View your linked learner information, announcements, and notifications.'
                       : `${activeItem?.label} will be available as the foundation milestones are completed.`}
             </p>
-          </div>
+          </div>}
 
           {authError && <div className="workspace-alert" role="alert">{authError}</div>}
           {schoolAccess.error && (
@@ -889,7 +925,13 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
           )}
 
           {isOverview ? (
-            <Card className="welcome-card">
+            isPortalUser ? (
+              <StudentOverviewPage
+                contexts={schoolAccess.portalContexts}
+                userName={userName}
+                onNavigate={navigateFromOverview}
+              />
+            ) : <Card className="welcome-card">
               <Tabs
                 label="Workspace information"
                 selectedId={activeTab}
@@ -1058,6 +1100,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
               publishSchoolIds={schoolAccess.publishPortalSchoolIds}
               notificationSchoolIds={schoolAccess.notificationPortalSchoolIds}
               accessToken={accessToken}
+              initialTab={portalInitialTab}
             />
           ) : activeSection === 'reports' ? (
             <Reports
@@ -1077,7 +1120,7 @@ function WorkspaceHome({ userEmail, userId, accessToken, authError, onSignOut })
 
           <footer className="workspace-footer">
             <span>APEX LABS SMS</span>
-            <span>Milestone 11 · Reports and hardening</span>
+            <span>© 2026 APEX LABS</span>
           </footer>
         </main>
       </div>

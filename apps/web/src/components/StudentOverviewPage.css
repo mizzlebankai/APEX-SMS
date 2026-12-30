@@ -1,0 +1,108 @@
+.student-overview {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.student-overview-loading {
+  min-height: 12rem;
+  justify-content: center;
+}
+
+.student-profile-card,
+.student-overview-list-card {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+}
+
+.student-overview-section-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.student-overview-section-heading h2 {
+  margin: 0;
+  color: var(--sms-navy);
+  font-size: 1.15rem;
+}
+
+.student-overview-section-heading .ui-page-eyebrow { margin-bottom: 0.25rem; }
+
+.student-profile-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0.8rem;
+  margin: 0;
+}
+
+.student-profile-details > div {
+  min-width: 0;
+  border: 1px solid var(--sms-border);
+  border-radius: var(--sms-shape-small);
+  background: var(--sms-surface-container);
+  padding: 0.75rem;
+}
+
+.student-profile-details dt {
+  margin-bottom: 0.25rem;
+  color: var(--sms-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.student-profile-details dd {
+  margin: 0;
+  color: var(--sms-text);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.student-profile-guardian { grid-column: 1 / -1; }
+
+.student-overview-updates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.student-overview-list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-overview-list li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--sms-border);
+}
+
+.student-overview-list li:last-child { border-bottom: 0; }
+.student-overview-list-copy { display: grid; min-width: 0; gap: 0.2rem; }
+.student-overview-list-copy strong {
+  color: var(--sms-text);
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+}
+.student-overview-list-copy span { color: var(--sms-muted); font-size: 0.76rem; }
+
+@media (max-width: 760px) {
+  .student-overview-updates { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .student-overview-section-heading { align-items: flex-start; }
+  .student-overview-list li { align-items: flex-start; }
+}

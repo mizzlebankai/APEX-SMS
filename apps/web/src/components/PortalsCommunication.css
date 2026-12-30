@@ -32,6 +32,34 @@
 .portal-context-card span,
 .portal-context-card small { color: var(--sms-muted); }
 .portal-context-card .ui-button { justify-self: start; margin-top: 0.5rem; }
+.portal-profile-layout { display: grid; gap: 1rem; }
+.portal-profile-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.portal-profile-details > div {
+  min-width: 0;
+  border: 1px solid var(--sms-outline);
+  border-radius: var(--sms-shape-small);
+  background: var(--sms-surface-container);
+  padding: 0.75rem;
+}
+.portal-profile-details dt {
+  margin-bottom: 0.25rem;
+  color: var(--sms-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.portal-profile-details dd {
+  margin: 0;
+  color: var(--sms-text);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.portal-profile-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }
 .portal-results-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));

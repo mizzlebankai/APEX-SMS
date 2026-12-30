@@ -1,10 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabaseClient } from '../lib/supabase.js'
 import { apiUrl } from '../lib/api.js'
-import { Badge, Button, Card, DataTable, Feedback, Field, LoadingState, SelectField, Tabs } from './ui.jsx'
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  Feedback,
+  Field,
+  LoadingState,
+  SelectField,
+  StatusBadge,
+  Tabs,
+} from './ui.jsx'
+import { formatDisplayValue } from '../lib/formatDisplayValue.js'
 import './PortalsCommunication.css'
 
 function messageFor(error, action) {
+  if (error?.code === '42501') {
+    return `${action}: You do not have permission to view this information.`
+  }
   return `${action}: ${error.message}`
 }
 
@@ -12,12 +28,19 @@ function portalContextKey(context) {
   return `${context.school_id}:${context.student_id}`
 }
 
-function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishSchoolIds, notificationSchoolIds, accessToken }) {
+function PortalsCommunication({
+  viewableSchoolIds,
+  manageableSchoolIds,
+  publishSchoolIds,
+  notificationSchoolIds,
+  accessToken,
+  initialTab = 'portal',
+}) {
   const viewableIds = useMemo(() => [...viewableSchoolIds], [viewableSchoolIds])
   const manageableIds = useMemo(() => [...manageableSchoolIds], [manageableSchoolIds])
   const publishIds = useMemo(() => [...publishSchoolIds], [publishSchoolIds])
   const notificationIds = useMemo(() => [...notificationSchoolIds], [notificationSchoolIds])
-  const [activeTab, setActiveTab] = useState('portal')
+  const [activeTab, setActiveTab] = useState(initialTab === 'profile' ? 'portal' : initialTab)
   const [contexts, setContexts] = useState([])
   const [announcements, setAnnouncements] = useState([])
   const [notifications, setNotifications] = useState([])
@@ -26,6 +49,11 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
   const [guardians, setGuardians] = useState([])
   const [learnerLinks, setLearnerLinks] = useState([])
   const [guardianLinks, setGuardianLinks] = useState([])
+  const [learnerSummaryResult, setLearnerSummaryResult] = useState({
+    contextKey: '',
+    profile: null,
+    error: '',
+  })
   const [selectedReportContextKey, setSelectedReportContextKey] = useState('')
   const [reportPeriods, setReportPeriods] = useState([])
   const [reportPeriodsContextKey, setReportPeriodsContextKey] = useState('')
@@ -109,6 +137,13 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
     && attendanceResult.periodKey === currentReportPeriodKey
     ? attendanceResult.summary
     : null
+  const currentLearnerSummaryResult = learnerSummaryResult.contextKey === selectedReportContextKey
+    ? learnerSummaryResult
+    : null
+  const currentLearnerSummary = currentLearnerSummaryResult?.profile
+  const learnerSummaryError = currentLearnerSummaryResult?.error || ''
+  const isLoadingLearnerSummary = Boolean(selectedReportContext)
+    && !currentLearnerSummaryResult
   const visibleAnnouncements = announcements.filter(
     (row) => !selectedSchoolId || row.school_id === selectedSchoolId,
   )
@@ -187,6 +222,46 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
     loadAdminRecords()
     return () => { active = false }
   }, [selectedSchoolId, canManage])
+
+  useEffect(() => {
+    let active = true
+    if (!selectedReportContext || !supabaseClient) return () => { active = false }
+    const contextKey = portalContextKey(selectedReportContext)
+    async function loadLearnerSummary() {
+      try {
+        const { data, error: requestError } = await supabaseClient.rpc('get_portal_learner_summary', {
+          p_school_id: selectedReportContext.school_id,
+          p_student_id: selectedReportContext.student_id,
+        })
+        if (!active) return
+        if (requestError) {
+          setLearnerSummaryResult({
+            contextKey,
+            profile: null,
+            error: messageFor(requestError, 'Unable to load learner profile'),
+          })
+        } else {
+          setLearnerSummaryResult({
+            contextKey,
+            profile: data?.[0] || null,
+            error: '',
+          })
+        }
+      } catch (requestError) {
+        if (active) {
+          setLearnerSummaryResult({
+            contextKey,
+            profile: null,
+            error: requestError instanceof Error
+              ? requestError.message
+              : 'Unable to load learner profile.',
+          })
+        }
+      }
+    }
+    loadLearnerSummary()
+    return () => { active = false }
+  }, [selectedReportContext])
 
   useEffect(() => {
     let active = true
@@ -435,43 +510,179 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
         tabs={[
           {
             id: 'portal',
-            label: reportContexts.length > 1 ? 'My learners' : 'My learner',
+            label: 'Learner profile',
             panel: (
               <Card className="portals-panel">
                 <div className="portals-section-heading">
-                  <div><p className="portals-eyebrow">STUDENT AND FAMILY PORTAL</p><h2>My learners</h2></div>
-                  <Badge tone={reportContexts.length ? 'success' : 'neutral'}>
-                    {reportContexts.length} linked learner(s)
-                  </Badge>
+                  <div><p className="portals-eyebrow">STUDENT AND FAMILY PORTAL</p>
+                    <h2>{selectedReportContext
+                      ? `${selectedReportContext.student_first_name} ${selectedReportContext.student_last_name}`
+                      : 'Learner profile'}</h2>
+                  </div>
+                  {selectedReportContext && <StatusBadge status={currentLearnerSummary?.student_status || 'Active'} />}
                 </div>
+                {reportContexts.length > 1 && (
+                  <SelectField
+                    id="portal-profile-learner"
+                    label="Learner"
+                    value={selectedReportContextKey}
+                    onChange={(event) => setSelectedReportContextKey(event.target.value)}
+                    options={reportContexts.map((context) => ({
+                      value: portalContextKey(context),
+                      label: `${context.student_first_name} ${context.student_last_name} · ${context.school_name}`,
+                    }))}
+                  />
+                )}
                 {reportContexts.length === 0 ? (
-                  <Feedback>No learner or guardian links are available for this account.</Feedback>
+                  <EmptyState
+                    title="No linked learner is available"
+                    description="Ask the school office to confirm your learner or guardian portal link."
+                  />
+                ) : isLoadingLearnerSummary ? (
+                  <LoadingState message="Loading learner profile" />
+                ) : learnerSummaryError ? (
+                  <Feedback tone="error">{learnerSummaryError}</Feedback>
+                ) : (
+                  <div className="portal-profile-layout">
+                    <dl className="portal-profile-details">
+                      <div><dt>Student number</dt><dd>{currentLearnerSummary?.student_number || selectedReportContext?.student_number}</dd></div>
+                      <div><dt>School</dt><dd>{currentLearnerSummary?.school_name || selectedReportContext?.school_name}</dd></div>
+                      <div><dt>Class / stream</dt><dd>{[
+                        currentLearnerSummary?.class_level_name,
+                        currentLearnerSummary?.class_stream_name,
+                      ].filter(Boolean).join(' · ') || 'Not enrolled'}</dd></div>
+                      <div><dt>Academic year / term</dt><dd>{[
+                        currentLearnerSummary?.academic_year_name,
+                        currentLearnerSummary?.academic_term_name,
+                      ].filter(Boolean).join(' · ') || 'Not available'}</dd></div>
+                      <div><dt>Enrolment status</dt><dd><StatusBadge status={currentLearnerSummary?.enrollment_status || 'Not enrolled'} /></dd></div>
+                      <div><dt>Portal relationship</dt><dd>{formatDisplayValue(selectedReportContext?.relationship)}</dd></div>
+                    </dl>
+                    <div className="portal-profile-actions">
+                      <Button variant="secondary" onClick={() => setActiveTab('attendance')}>View attendance</Button>
+                      <Button variant="secondary" onClick={() => setActiveTab('results')}>View report card</Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            ),
+          },
+          ...(reportContexts.length ? [{
+            id: 'guardian-contacts',
+            label: 'Guardian contacts',
+            panel: (
+              <Card className="portals-panel">
+                <div className="portals-section-heading">
+                  <div><p className="portals-eyebrow">FAMILY CONTACTS</p><h2>Guardian contacts</h2></div>
+                </div>
+                {isLoadingLearnerSummary ? (
+                  <LoadingState message="Loading guardian contacts" />
+                ) : learnerSummaryError ? (
+                  <Feedback tone="error">{learnerSummaryError}</Feedback>
+                ) : (currentLearnerSummary?.guardian_contacts || []).length === 0 ? (
+                  <EmptyState
+                    title="Guardian contacts aren’t available"
+                    description="Contact the school office if you need help reaching a learner’s guardian."
+                  />
                 ) : (
                   <div className="portal-context-grid">
-                    {reportContexts.map((context) => (
-                      <Card key={portalContextKey(context)} className="portal-context-card">
-                        <Badge tone={context.relationship === 'learner' ? 'info' : 'warning'}>
-                          {context.relationship === 'learner' ? 'Learner view' : 'Guardian view'}
-                        </Badge>
-                        <strong>{context.student_first_name} {context.student_last_name}</strong>
-                        <span>{context.student_number}</span>
-                        <small>{context.school_name}</small>
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setSelectedReportContextKey(portalContextKey(context))
-                            setActiveTab('results')
-                          }}
-                        >
-                          View results
-                        </Button>
+                    {currentLearnerSummary.guardian_contacts.map((guardian) => (
+                      <Card className="portal-context-card" key={`${guardian.name}:${guardian.relationship}`}>
+                        <StatusBadge status={guardian.is_primary ? 'Primary contact' : 'Guardian'} />
+                        <strong>{guardian.name}</strong>
+                        <span>{formatDisplayValue(guardian.relationship)}</span>
+                        <small>{guardian.phone || 'Phone not provided'}</small>
                       </Card>
                     ))}
                   </div>
                 )}
               </Card>
             ),
-          },
+          }, {
+            id: 'enrollment',
+            label: 'Enrolment history',
+            panel: (
+              <Card className="portals-panel">
+                <div className="portals-section-heading">
+                  <div><p className="portals-eyebrow">ACADEMIC RECORD</p><h2>Enrolment history</h2></div>
+                </div>
+                {isLoadingLearnerSummary ? (
+                  <LoadingState message="Loading enrolment history" />
+                ) : learnerSummaryError ? (
+                  <Feedback tone="error">{learnerSummaryError}</Feedback>
+                ) : (currentLearnerSummary?.enrollment_history || []).length === 0 ? (
+                  <EmptyState title="No enrolment history yet" description="The school will show class placement here after enrolment." />
+                ) : (
+                  <DataTable
+                    caption="Learner enrolment history"
+                    rowKey={(row) => `${row.academic_year}:${row.starts_on}:${row.class_level}`}
+                    columns={[
+                      { key: 'academic_year', label: 'Academic year' },
+                      { key: 'class_level', label: 'Class', render: (row) => [row.class_level, row.class_stream].filter(Boolean).join(' · ') },
+                      { key: 'status', label: 'Status', render: (row) => <StatusBadge status={row.status} /> },
+                      { key: 'starts_on', label: 'From', render: (row) => row.starts_on || '—' },
+                      { key: 'ends_on', label: 'To', render: (row) => row.ends_on || 'Current' },
+                    ]}
+                    rows={currentLearnerSummary.enrollment_history}
+                  />
+                )}
+              </Card>
+            ),
+          }, {
+            id: 'attendance',
+            label: 'Attendance',
+            panel: (
+              <Card className="portals-panel">
+                <div className="portals-section-heading">
+                  <div><p className="portals-eyebrow">TERM SUMMARY</p><h2>Attendance</h2></div>
+                  {selectedReportPeriod && <StatusBadge status="Finalized records" />}
+                </div>
+                {isLoadingResults ? (
+                  <LoadingState message="Loading term attendance" />
+                ) : attendanceError ? (
+                  <Feedback tone="error">{attendanceError}</Feedback>
+                ) : attendanceSummary?.recorded_count > 0 ? (
+                  <div className="portal-attendance-card" aria-label="Attendance this term">
+                    <div className="portal-attendance-heading">
+                      <h3>{selectedReportPeriod?.academic_year_name} · {selectedReportPeriod?.academic_term_name}</h3>
+                      <strong className="portal-attendance-total">{attendanceSummary.school_days} recorded days</strong>
+                    </div>
+                    <div className="portal-attendance-counts">
+                      {[
+                        ['Present', attendanceSummary.present_count],
+                        ['Absent', attendanceSummary.absent_count],
+                        ['Late', attendanceSummary.late_count],
+                        ['Excused', attendanceSummary.excused_count],
+                      ].map(([label, count]) => (
+                        <div className="portal-attendance-count" key={label}>
+                          <span>{label}</span><strong>{count}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <EmptyState
+                    title="No attendance recorded yet"
+                    description="Finalized attendance for the selected term will appear here."
+                  />
+                )}
+              </Card>
+            ),
+          }, {
+            id: 'timetable',
+            label: 'Timetable',
+            panel: (
+              <Card className="portals-panel">
+                <div className="portals-section-heading">
+                  <div><p className="portals-eyebrow">UPCOMING ITEMS</p><h2>Timetable and events</h2></div>
+                </div>
+                <EmptyState
+                  title="No upcoming items yet"
+                  description="A learner timetable or school event will appear here when the school publishes it to the family portal."
+                />
+              </Card>
+            ),
+          }] : []),
           ...(reportContexts.length ? [{
             id: 'results',
             label: 'Results',
@@ -652,14 +863,12 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
                       <article key={announcement.id} className="portal-message-card">
                         <div className="portal-message-heading">
                           <h3>{announcement.title}</h3>
-                          <Badge tone={announcement.status === 'published' ? 'success' : 'neutral'}>
-                            {announcement.status}
-                          </Badge>
+                          <StatusBadge status={announcement.status} />
                         </div>
                         <p className="portal-message-body">{announcement.body}</p>
                         <div className="portal-message-footer">
                           <span>
-                            {announcement.audience_type.replaceAll('_', ' ')}
+                            {formatDisplayValue(announcement.audience_type)}
                             {' · '}
                             {announcement.published_at
                               ? new Date(announcement.published_at).toLocaleString()
@@ -721,14 +930,12 @@ function PortalsCommunication({ viewableSchoolIds, manageableSchoolIds, publishS
                       >
                         <div className="portal-message-heading">
                           <h3>{item.title}</h3>
-                          <Badge tone={item.status === 'read' ? 'neutral' : 'success'}>
-                            {item.status === 'read' ? 'Read' : 'Unread'}
-                          </Badge>
+                          <StatusBadge status={item.status === 'read' ? 'Read' : 'Unread'} />
                         </div>
                         <p className="portal-message-body">{item.body}</p>
                         <div className="portal-message-footer">
                           <span>
-                            {item.channel.replaceAll('_', ' ')}
+                            {formatDisplayValue(item.channel)}
                             {' · '}
                             {new Date(item.created_at).toLocaleString()}
                           </span>

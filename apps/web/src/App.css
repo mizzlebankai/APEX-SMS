@@ -153,6 +153,7 @@
 .workspace-scope small {
   color: var(--sms-muted);
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 .workspace-navigation {
@@ -345,15 +346,6 @@
   background: var(--sms-teal);
 }
 
-.user-email {
-  max-width: 13rem;
-  overflow: hidden;
-  color: var(--sms-muted);
-  font-size: 0.8rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .theme-toggle,
 .sign-out-button,
 .mobile-menu-button {
@@ -387,6 +379,68 @@
 
 .sign-out-button:hover {
   background: var(--sms-primary-container);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.topbar-profile { position: relative; }
+.topbar-profile > summary {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--sms-shape-full);
+  color: var(--sms-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.topbar-profile > summary::-webkit-details-marker { display: none; }
+.topbar-profile > summary:hover { background: var(--sms-surface-subtle); }
+.topbar-avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sms-primary-container);
+  color: var(--sms-on-primary-container);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.topbar-profile-name { display: grid; max-width: 11rem; gap: 0.08rem; }
+.topbar-profile-name strong {
+  overflow: hidden;
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topbar-profile-name small { color: var(--sms-muted); font-size: 0.68rem; }
+.topbar-profile-menu {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  display: grid;
+  min-width: min(16rem, 85vw);
+  gap: 0.65rem;
+  border: 1px solid var(--sms-border);
+  border-radius: var(--sms-shape-medium);
+  background: var(--sms-surface);
+  box-shadow: var(--sms-shadow);
+  padding: 0.85rem;
+}
+.topbar-profile-menu > span {
+  color: var(--sms-muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
 }
 
 .mobile-menu-button {
@@ -644,12 +698,6 @@
   }
 }
 
-@media (max-width: 900px) {
-  .user-email {
-    max-width: 8rem;
-  }
-}
-
 @media (max-width: 760px) {
   .workspace-shell {
     display: block;
@@ -704,10 +752,6 @@
     height: 0.6rem;
   }
 
-  .user-email {
-    max-width: 9rem;
-  }
-
   .workspace-content {
     min-height: calc(100vh - 4rem);
     min-height: calc(100dvh - 4rem);
@@ -730,6 +774,11 @@
     font-size: 0.72rem;
   }
 
+  .breadcrumbs button:first-child,
+  .breadcrumb-separator {
+    display: none;
+  }
+
   .topbar-actions {
     gap: 0.35rem;
   }
@@ -742,9 +791,9 @@
     font-size: 0.68rem;
   }
 
-  .user-email {
-    display: none;
-  }
+  .topbar-profile-name { max-width: 4.5rem; }
+  .topbar-profile-name strong { display: none; }
+  .topbar-profile-name small { line-height: 1.15; }
 
   .welcome-card {
     gap: 1.25rem;

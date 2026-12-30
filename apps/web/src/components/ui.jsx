@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { QuarterTurnSpinner } from '../../../../assets/01-quarter-turn-spinner-react/adapters/react/QuarterTurnSpinner.js'
 import spinnerOptions from '../../../../assets/01-quarter-turn-spinner-react/quarter-turn-spinner.options.js'
+import { formatDisplayValue } from '../lib/formatDisplayValue.js'
 import './ui.css'
 
 const loadingSpinnerOptions = Object.freeze({
@@ -158,6 +159,87 @@ export function Badge({ tone = 'neutral', className = '', children, ...props }) 
     >
       {children}
     </span>
+  )
+}
+
+export function StatusBadge({ status, tone }) {
+  const normalized = String(status || '').toLowerCase()
+  const resolvedTone = tone || (
+    ['active', 'approved', 'completed', 'enrolled', 'published', 'paid', 'present', 'read'].includes(normalized)
+      ? 'success'
+      : ['pending', 'scheduled', 'draft', 'late', 'unread', 'due'].includes(normalized)
+        ? 'warning'
+        : ['overdue', 'inactive', 'withdrawn', 'transferred', 'rejected', 'error', 'unavailable'].includes(normalized)
+          ? 'danger'
+          : 'neutral'
+  )
+  return <Badge tone={resolvedTone}>{formatDisplayValue(status) || 'Unknown'}</Badge>
+}
+
+export function PageHeader({ eyebrow, title, description, metadata = [], actions }) {
+  return (
+    <header className="ui-page-header">
+      <div className="ui-page-header-copy">
+        {eyebrow && <p className="ui-page-eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {description && <p className="ui-page-description">{description}</p>}
+        {metadata.length > 0 && (
+          <ul className="ui-page-metadata" aria-label="Learner details">
+            {metadata.map((item) => (
+              <li key={item.label}>
+                <span>{item.label}</span>
+                <strong>{item.value}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {actions && <div className="ui-page-header-actions">{actions}</div>}
+    </header>
+  )
+}
+
+export function StatCard({ title, value, description, status, onClick, className = '' }) {
+  const content = (
+    <>
+      <span className="ui-stat-card-title">{title}</span>
+      <strong className="ui-stat-card-value">{value}</strong>
+      <span className="ui-stat-card-description">{description}</span>
+      {status && <StatusBadge status={status} />}
+    </>
+  )
+  const classes = ['ui-stat-card', onClick && 'is-interactive', className]
+    .filter(Boolean)
+    .join(' ')
+
+  return onClick ? (
+    <button className={classes} type="button" onClick={onClick}>
+      {content}
+    </button>
+  ) : (
+    <article className={classes}>{content}</article>
+  )
+}
+
+export function EmptyState({ title, description, action }) {
+  return (
+    <div className="ui-empty-state" role="status">
+      <strong>{title}</strong>
+      {description && <p>{description}</p>}
+      {action}
+    </div>
+  )
+}
+
+export function ErrorState({ title = 'Something went wrong', error, onRetry }) {
+  return (
+    <div className="ui-error-state">
+      <Feedback tone="error">
+        <strong>{title}</strong>
+        {error && <p>{error}</p>}
+      </Feedback>
+      {onRetry && <Button variant="secondary" onClick={onRetry}>Try again</Button>}
+    </div>
   )
 }
 

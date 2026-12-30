@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(42);
+select plan(45);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -173,6 +173,7 @@ select ok(
   and has_function_privilege('authenticated', 'public.save_assessment_marks(uuid,integer,jsonb)', 'execute')
   and has_function_privilege('authenticated', 'public.get_student_report_card(uuid,uuid,uuid,uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.get_student_term_attendance(uuid,uuid,uuid,uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.get_portal_learner_summary(uuid,uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.list_student_report_periods(uuid,uuid)', 'execute')
   and not has_function_privilege('anon', 'public.publish_assessment(uuid)', 'execute'),
   'assessment data is readable only through RLS and mutations use authenticated RPCs'
@@ -446,6 +447,31 @@ select is(
   )),
   86::numeric,
   'linked learner can read their own published result'
+);
+select is(
+  (select class_level_name from public.get_portal_learner_summary(
+    'f5050505-0505-4505-8505-050505050505',
+    '16161616-1616-4616-8616-161616161616'
+  )),
+  'Primary 1',
+  'linked learner can view their class and school profile summary'
+);
+select is(
+  (select jsonb_array_length(enrollment_history) from public.get_portal_learner_summary(
+    'f5050505-0505-4505-8505-050505050505',
+    '16161616-1616-4616-8616-161616161616'
+  )),
+  1,
+  'linked learner can view their own enrolment history'
+);
+select throws_ok(
+  $$select * from public.get_portal_learner_summary(
+    'f5050505-0505-4505-8505-050505050505',
+    '17171717-1717-4717-8717-171717171717'
+  )$$,
+  '42501',
+  'Linked learner profile access is required.',
+  'linked learner cannot view another learner profile'
 );
 select is(
   (select school_days from public.get_student_term_attendance(

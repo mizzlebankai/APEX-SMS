@@ -113,6 +113,7 @@ function App() {
   return (
     <WorkspaceHome
       userEmail={session.user.email}
+      userName={session.user.user_metadata?.full_name || session.user.user_metadata?.name || ''}
       userId={session.user.id}
       accessToken={session.access_token}
       authError={authError}
